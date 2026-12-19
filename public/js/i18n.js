@@ -352,7 +352,7 @@ export const DICT = {
 		btnDownloadPng: "下载 PNG 原图",
 		reportHint: "自动汇总当前多路出口 IP、网站测速均值、DNS 与 CDN 节点；开启隐私保护时自动脱敏。",
 
-		footerLine1: "叮当 × IP Test · 由 Cloudflare Workers 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起",
+		footerLine1: "叮当 × IP Test · 由 Cloudflare Pages 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起",
 
 		statusDetecting: "正在检测分流状态...",
 		statusSplit: "已分流 · 国内直连 / 海外代理",
@@ -732,7 +732,7 @@ export const DICT = {
 		btnDownloadPng: "Download PNG Original",
 		reportHint: "Summarizes IPs, latency averages, DNS & CDN PoPs. Automatically obeys privacy toggles.",
 
-		footerLine1: "Dingdang × IP Test · Powered by Cloudflare Workers · Modular Architecture · All probes run directly in your browser",
+		footerLine1: "Dingdang × IP Test · Powered by Cloudflare Pages · Modular Architecture · All probes run directly in your browser",
 
 		statusDetecting: "Analyzing routing...",
 		statusSplit: "Split Routing · CN Direct / Global Proxy",
