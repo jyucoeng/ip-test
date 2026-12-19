@@ -1,6 +1,6 @@
 # 小叮当 × IP Test
 
-仿 ip.qud.be 思路自写的 IP 检测站：出口检测、36 站分流透视、IP 体检、WebRTC/DNS 泄漏说明、浏览器指纹。部署目标 Cloudflare Pages + Pages Functions，域名 ip.dingdang.de5.net。
+ip.dingdang.de5.net —— 自写的 IP 检测站：出口检测、36 站分流透视、IP 体检、WebRTC/DNS 泄漏说明、浏览器指纹。部署目标 Cloudflare Pages + Pages Functions，域名 ip.dingdang.de5.net。
 
 ## 结构
 - `public/index.html` 单文件前端（Hash 路由：#/ 首页、#/ip 体检、#/leak 泄漏、#/whoami 指纹、#/tools 工具）
