@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小叮当 × IP Test</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--card:#18233a;--line:#293650;--text:#e8eefc;--muted:#91a0ba;--accent:#76a3ff;--green:#42d6a4;--red:#ff7185;--yellow:#f5c542}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{padding:20px 16px 8px;max-width:1080px;margin:0 auto}
+h1{margin:0;font-size:24px}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+main{max-width:1080px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{margin:0 0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.kv .k{color:var(--muted);font-size:12px}
+.kv .v{font-size:15px;margin-top:4px;word-break:break-all}
+.big{font-size:22px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);word-break:break-all}
+th{color:var(--muted);font-weight:500}
+.ok{color:var(--green)} .bad{color:var(--red)} .warn{color:var(--yellow)} .muted{color:var(--muted)}
+button{background:var(--accent);color:#081226;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+input{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:14px;min-width:220px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:12px;margin-right:6px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}nav a{color:var(--muted);text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px}nav a.active{color:#081226;background:var(--accent);font-weight:600}.page{display:none;gap:16px}.page.on{display:grid}.tool{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--text);text-decoration:none}.tool b{display:block;margin-bottom:4px}.tool span{color:var(--muted);font-size:12px}p{line-height:1.7;font-size:14px}code{background:var(--card);padding:1px 6px;border-radius:6px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:0 16px 24px}
+@media(max-width:640px){table{font-size:12px}input{min-width:160px;flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>小叮当 × IP Test</h1>
+  <div class="sub">出口检测 · 36 站分流透视 · IP 体检 · 泄漏检测 · 浏览器指纹</div>
+  <nav id="nav">
+    <a href="#/" data-route="">首页</a><a href="#/ip" data-route="ip">IP 体检</a>
+    <a href="#/leak" data-route="leak">泄漏检测</a><a href="#/whoami" data-route="whoami">浏览器指纹</a>
+    <a href="#/tools" data-route="tools">工具</a>
+  </nav>
+</header>
+<main>
+<div class="page" data-page="">
+  <section>
+    <h2>本站出口</h2>
+    <div class="kv" style="margin-bottom:10px"><div class="k">出口 IP</div><div class="v big" id="me-ip">检测中…</div></div>
+    <div class="grid" id="me-grid"></div>
+  </section>
+
+  <section>
+    <h2>36 站分流透视 <span class="muted" id="split-progress"></span></h2>
+    <div class="row" style="margin-bottom:10px">
+      <button id="btn-split">重新检测</button>
+      <span class="muted" style="font-size:12px">浏览器直连各站 /cdn-cgi/trace，失败多为对方未开跨域，属正常</span>
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>目标站</th><th>真实出口 IP</th><th>CF 节点</th><th>地区</th><th>耗时</th></tr></thead>
+      <tbody id="split-body"></tbody>
+    </table>
+    </div>
+  </section>
+
+</div>
+<div class="page" data-page="ip">
+  <section>
+    <h2>IP 体检</h2>
+    <div class="row">
+      <input id="intel-input" placeholder="输入 IP，留空查自己出口">
+      <button id="btn-intel">体检</button>
+    </div>
+    <div id="intel-result" style="margin-top:12px"></div>
+  </section>
+
+</div>
+<div class="page" data-page="leak">
+  <section>
+    <h2>WebRTC 泄漏检测</h2>
+    <div class="row"><button id="btn-webrtc">开始检测</button><span class="muted" style="font-size:12px">收集 ICE candidate 中的 IP，与出口 IP 对比</span></div>
+    <div id="webrtc-result" style="margin-top:12px"></div>
+  </section>
+  <section>
+    <h2>DNS 泄漏说明</h2>
+    <p>DNS 泄漏指代理开启时，域名解析仍走本地运营商 DNS，暴露真实所在地与访问意图。本站无法在纯前端可靠测出你的递归解析器（需要自有域名权威 DNS 记录查询来源），可配合 <code>dnsleaktest.com</code> 等专用站核对：若结果出现本地运营商的 DNS 服务器，即存在泄漏。</p>
+    <p>常见修法：代理客户端开启远程 DNS / Fake-IP，浏览器开启安全 DNS（DoH），系统 DNS 改为 1.1.1.1 / 8.8.8.8，并关闭 IPv6 或确保 v6 也走代理。</p>
+    <div class="row"><button id="btn-doh">测 DoH 解析（Cloudflare）</button><span class="muted" style="font-size:12px">经 DoH 查询 example.com，验证加密 DNS 通道可用</span></div>
+    <div id="doh-result" style="margin-top:12px"></div>
+  </section>
+</div>
+<div class="page" data-page="whoami">
+  <section>
+    <h2>浏览器指纹</h2>
+    <div class="grid" id="whoami-grid"></div>
+    <p class="muted" style="font-size:12px">Canvas 指纹哈希仅本机计算，不上传。指纹越独特，越容易被跨站追踪。</p>
+  </section>
+</div>
+<div class="page" data-page="tools">
+  <section>
+    <h2>工具入口</h2>
+    <div class="grid">
+      <a class="tool" href="#/ip"><b>IP 体检</b><span>归属 / ASN / 机房住宅判断</span></a>
+      <a class="tool" href="#/leak"><b>泄漏检测</b><span>WebRTC + DNS 说明</span></a>
+      <a class="tool" href="#/whoami"><b>浏览器指纹</b><span>UA / 屏幕 / Canvas 哈希</span></a>
+      <a class="tool" href="/ip" target="_blank"><b>CLI /ip</b><span>curl 返回出口 IP</span></a>
+      <a class="tool" href="/json" target="_blank"><b>CLI /json</b><span>出口信息 JSON</span></a>
+      <a class="tool" href="/text" target="_blank"><b>CLI /text</b><span>出口信息纯文本</span></a>
+    </div>
+  </section>
+</div>
+</main>
+<footer>CLI：curl 本站 /ip /json /text</footer>
+
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+var myIp = "";
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function kv(k, v) {
+  return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v || "-") + "</div></div>";
+}
+function parseTrace(text) {
+  var out = {};
+  text.split("\n").forEach(function (line) {
+    var i = line.indexOf("=");
+    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  });
+  return out;
+}
+function fetchTimeout(url, ms) {
+  var ctrl = new AbortController();
+  var t = setTimeout(function () { ctrl.abort(); }, ms);
+  return fetch(url, { signal: ctrl.signal, cache: "no-store" }).finally(function () { clearTimeout(t); });
+}
+
+/* ---------- 本站出口 ---------- */
+function renderMe(d) {
+  myIp = d.ip || "";
+  $("me-ip").textContent = d.ip || "未知";
+  $("me-grid").innerHTML =
+    kv("归属地", [d.country, d.region, d.city].filter(Boolean).join(" · ")) +
+    kv("ASN / 运营商", d.asn) +
+    kv("CF 节点", d.colo) +
+    kv("协议", d.protocol) +
+    kv("TLS", d.tls) +
+    kv("时区", d.timezone);
+}
+function loadMe() {
+  fetchTimeout("/api/me", 6000)
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(renderMe)
+    .catch(function () {
+      /* 降级：本站 trace（部署在 Cloudflare 后才有） */
+      return fetchTimeout("/cdn-cgi/trace", 6000)
+        .then(function (r) { return r.text(); })
+        .then(function (t) {
+          var d = parseTrace(t);
+          renderMe({ ip: d.ip, country: d.loc, colo: d.colo, protocol: d.http, tls: d.tls });
+        })
+        .catch(function () { $("me-ip").textContent = "检测失败"; });
+    });
+}
+
+/* ---------- 36 站分流透视 ---------- */
+/* 选在 Cloudflare 后、trace 大概率可跨域读取的常见站；逐个标注用途 */
+var SITES = [
+  ["chatgpt.com", "ChatGPT"], ["claude.ai", "Claude"], ["discord.com", "Discord"],
+  ["notion.so", "Notion"], ["gitlab.com", "GitLab"], ["www.cloudflare.com", "Cloudflare"],
+  ["medium.com", "Medium"], ["www.canva.com", "Canva"], ["zoom.us", "Zoom"],
+  ["www.shopify.com", "Shopify"], ["openai.com", "OpenAI"], ["platform.openai.com", "OpenAI API"],
+  ["api.openai.com", "OpenAI API 域名"], ["docs.anthropic.com", "Anthropic 文档"],
+  ["www.figma.com", "Figma"], ["trello.com", "Trello"], ["asana.com", "Asana"],
+  ["www.atlassian.com", "Atlassian"], ["bitbucket.org", "Bitbucket"], ["codepen.io", "CodePen"],
+  ["www.digitalocean.com", "DigitalOcean"], ["www.linode.com", "Linode"],
+  ["www.vultr.com", "Vultr"], ["heroku.com", "Heroku"], ["www.netlify.com", "Netlify"],
+  ["vercel.com", "Vercel"], ["www.npmjs.com", "npm"], ["pypi.org", "PyPI"],
+  ["hub.docker.com", "Docker Hub"], ["www.patreon.com", "Patreon"], ["substack.com", "Substack"],
+  ["www.grammarly.com", "Grammarly"], ["miro.com", "Miro"], ["airtable.com", "Airtable"],
+  ["www.webflow.com", "Webflow"], ["framer.com", "Framer"]
+];
+function runSplit() {
+  var body = $("split-body");
+  body.innerHTML = SITES.map(function (s, i) {
+    return '<tr id="site-' + i + '"><td>' + esc(s[1]) + '<br><span class="muted">' + esc(s[0]) +
+      '</span></td><td class="muted">检测中…</td><td>-</td><td>-</td><td>-</td></tr>';
+  }).join("");
+  var done = 0, okCount = 0;
+  $("split-progress").textContent = "0/" + SITES.length;
+  $("btn-split").disabled = true;
+  SITES.forEach(function (s, i) {
+    var start = performance.now();
+    fetchTimeout("https://" + s[0] + "/cdn-cgi/trace", 8000)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) {
+        var d = parseTrace(t);
+        if (!d.ip) throw new Error("no ip");
+        okCount++;
+        var ms = Math.round(performance.now() - start);
+        var same = myIp && d.ip === myIp;
+        $("site-" + i).innerHTML =
+          "<td>" + esc(s[1]) + '<br><span class="muted">' + esc(s[0]) + "</span></td>" +
+          '<td class="' + (same ? "ok" : "warn") + '">' + esc(d.ip) + (same ? "（同本站）" : "") + "</td>" +
+          "<td>" + esc(d.colo || "-") + "</td><td>" + esc(d.loc || "-") + "</td><td>" + ms + "ms</td>";
+      })
+      .catch(function () {
+        $("site-" + i).innerHTML =
+          "<td>" + esc(s[1]) + '<br><span class="muted">' + esc(s[0]) + "</span></td>" +
+          '<td class="bad">不可达 / 跨域被拦</td><td>-</td><td>-</td><td>-</td>';
+      })
+      .finally(function () {
+        done++;
+        $("split-progress").textContent = done + "/" + SITES.length + "，成功 " + okCount;
+        if (done === SITES.length) $("btn-split").disabled = false;
+      });
+  });
+}
+
+/* ---------- IP 体检 ---------- */
+function runIntel() {
+  var target = $("intel-input").value.trim();
+  var box = $("intel-result");
+  box.innerHTML = '<span class="muted">查询中…</span>';
+  fetchTimeout("/api/intel" + (target ? "?target=" + encodeURIComponent(target) : ""), 12000)
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.ok) { box.innerHTML = '<span class="bad">' + esc(d.error || "查询失败") + "</span>"; return; }
+      var tags = (d.flags || []).map(function (f) { return '<span class="tag">' + esc(f) + "</span>"; }).join("");
+      box.innerHTML =
+        '<div style="margin-bottom:10px"><span class="big">' + esc(d.ip) + "</span> " + tags + "</div>" +
+        '<div class="grid">' +
+        kv("归属地", [d.country, d.region, d.city].filter(Boolean).join(" · ")) +
+        kv("ASN", d.asn) + kv("运营商", d.isp) + kv("组织", d.org) +
+        kv("类型", d.type) + kv("时区", d.timezone) +
+        "</div>" +
+        (d.risk ? '<p class="warn" style="font-size:13px">风险提示：' + esc(d.risk) + "</p>" : "");
+    })
+    .catch(function () { box.innerHTML = '<span class="bad">请求失败，后端未部署或网络异常</span>'; });
+}
+
+/* ---------- WebRTC 泄漏 ---------- */
+function runWebrtc() {
+  var box = $("webrtc-result");
+  box.innerHTML = '<span class="muted">收集 candidate 中…</span>';
+  var found = {};
+  var pc;
+  try {
+    pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+  } catch (e) {
+    box.innerHTML = '<span class="bad">浏览器不支持 WebRTC</span>';
+    return;
+  }
+  pc.createDataChannel("x");
+  pc.onicecandidate = function (e) {
+    if (!e.candidate) return finish();
+    var m = e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F:]{2,}:[0-9a-fA-F:]+)/g);
+    if (m) m.forEach(function (ip) { found[ip] = true; });
+  };
+  pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {});
+  var finished = false;
+  function finish() {
+    if (finished) return;
+    finished = true;
+    try { pc.close(); } catch (e) {}
+    var ips = Object.keys(found);
+    if (!ips.length) {
+      box.innerHTML = '<span class="ok">未收集到 IP（WebRTC 已被浏览器/扩展拦截或 mDNS 隐藏）</span>';
+      return;
+    }
+    box.innerHTML = ips.map(function (ip) {
+      var priv = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|::1)/.test(ip);
+      var leak = !priv && myIp && ip !== myIp;
+      return '<div class="kv" style="margin-bottom:8px"><div class="v ' + (leak ? "bad" : "ok") + '">' +
+        esc(ip) + "</div><div class=\"k\">" +
+        (priv ? "内网地址" : leak ? "公网 IP 与出口不一致，可能泄漏真实 IP" : "与出口一致 / 公网地址") +
+        "</div></div>";
+    }).join("");
+  }
+  setTimeout(finish, 4000);
+}
+
+$("btn-split").addEventListener("click", runSplit);
+$("btn-intel").addEventListener("click", runIntel);
+$("intel-input").addEventListener("keydown", function (e) { if (e.key === "Enter") runIntel(); });
+$("btn-webrtc").addEventListener("click", runWebrtc);
+
+/* ---------- Hash 路由 ---------- */
+var splitStarted=false;
+function route(){
+  var r=(location.hash||"#/").replace(/^#\/?/,"");
+  document.querySelectorAll(".page").forEach(function(p){p.classList.toggle("on",p.dataset.page===r);});
+  document.querySelectorAll("#nav a").forEach(function(a){a.classList.toggle("active",a.dataset.route===r);});
+  if(r===""&&!splitStarted){splitStarted=true;runSplit();}
+  if(r==="whoami")renderWhoami();
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- 浏览器指纹 ---------- */
+function canvasHash(){
+  try{
+    var c=document.createElement("canvas");c.width=240;c.height=60;
+    var x=c.getContext("2d");x.fillStyle="#f60";x.fillRect(10,10,100,30);
+    x.font="16px Arial";x.fillStyle="#069";x.fillText("Doraemon IP Test 🔔",12,50);
+    var str=c.toDataURL(),h=0;
+    for(var i=0;i<str.length;i++){h=((h<<5)-h+str.charCodeAt(i))|0;}
+    return ("0000000"+(h>>>0).toString(16)).slice(-8);
+  }catch(e){return "不可用";}
+}
+function renderWhoami(){
+  var n=navigator,s=screen;
+  $("whoami-grid").innerHTML=
+    kv("User Agent",n.userAgent)+kv("语言",n.language)+kv("平台",n.platform)+
+    kv("时区",Intl.DateTimeFormat().resolvedOptions().timeZone)+
+    kv("屏幕",s.width+"×"+s.height+" @"+window.devicePixelRatio+"x")+
+    kv("CPU 核心",n.hardwareConcurrency)+kv("内存(GB)",n.deviceMemory||"未知")+
+    kv("触控点",n.maxTouchPoints)+kv("Canvas 哈希",canvasHash())+
+    kv("Cookie 启用",n.cookieEnabled?"是":"否")+kv("Do Not Track",n.doNotTrack||"未设置");
+}
+
+/* ---------- DoH 测试 ---------- */
+function runDoh(){
+  var box=$("doh-result");box.innerHTML='<span class="muted">查询中…</span>';
+  var start=performance.now();
+  fetchTimeout("https://cloudflare-dns.com/dns-query?name=example.com&type=A",8000)
+    .then(function(r){return r.json();})
+    .catch(function(){
+      return fetch("https://cloudflare-dns.com/dns-query?name=example.com&type=A",{headers:{accept:"application/dns-json"}}).then(function(r){return r.json();});
+    })
+    .then(function(d){
+      var ans=(d.Answer||[]).map(function(a){return a.data;}).join(", ");
+      box.innerHTML='<span class="ok">DoH 通道可用</span> <span class="muted">'+Math.round(performance.now()-start)+'ms，example.com → '+esc(ans||"无记录")+'</span>';
+    })
+    .catch(function(){box.innerHTML='<span class="bad">DoH 查询失败，可能被网络/代理拦截</span>';});
+}
+$("btn-doh").addEventListener("click",runDoh);
+loadMe();
+route();
+</script>
+</body>
+</html>
