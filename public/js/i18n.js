@@ -4,6 +4,9 @@
 
 const LANG_STORAGE_KEY = "ip-test-lang";
 
+// 页脚驱动平台统一来源（中英文页脚共用，以后改这一处即可）
+export const SITE_PLATFORM = "Cloudflare Pages";
+
 export const DICT = {
 	zh: {
 		pageTitle: "叮当 × IP Test — 独立分模块 IP 分流、云选区测速与深度体检",
@@ -352,7 +355,7 @@ export const DICT = {
 		btnDownloadPng: "下载 PNG 原图",
 		reportHint: "自动汇总当前多路出口 IP、网站测速均值、DNS 与 CDN 节点；开启隐私保护时自动脱敏。",
 
-		footerLine1: "叮当 × IP Test · 由 Cloudflare Pages 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起",
+		footerLine1: `叮当 × IP Test · 由 ${SITE_PLATFORM} 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起`,
 
 		statusDetecting: "正在检测分流状态...",
 		statusSplit: "已分流 · 国内直连 / 海外代理",
@@ -732,7 +735,7 @@ export const DICT = {
 		btnDownloadPng: "Download PNG Original",
 		reportHint: "Summarizes IPs, latency averages, DNS & CDN PoPs. Automatically obeys privacy toggles.",
 
-		footerLine1: "Dingdang × IP Test · Powered by Cloudflare Pages · Modular Architecture · All probes run directly in your browser",
+		footerLine1: `Dingdang × IP Test · Powered by ${SITE_PLATFORM} · Modular Architecture · All probes run directly in your browser`,
 
 		statusDetecting: "Analyzing routing...",
 		statusSplit: "Split Routing · CN Direct / Global Proxy",

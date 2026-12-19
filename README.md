@@ -35,12 +35,12 @@
 
 ## 部署（Cloudflare Pages）
 
-方式一（GitHub 连接）：Cloudflare 后台 Workers 和 Pages → 创建 → Pages → 连接 Git 仓库，构建命令留空，输出目录 `public`，项目名 `ip-test`；部署后在项目 Custom domains 添加你的实际域名。
+方式一（GitHub 连接）：Cloudflare 后台 Workers 和 Pages → 创建 → Pages → 连接 Git 仓库，构建命令填 `node scripts/stamp-assets.mjs`，输出目录 `public`，项目名 `ip-test`；部署后在项目 Custom domains 添加你的实际域名。
 
 方式二（wrangler）：
 
 ```bash
-npx wrangler pages deploy public --project-name ip-test
+node scripts/stamp-assets.mjs && npx wrangler pages deploy public --project-name ip-test
 ```
 
 本地预览：
@@ -48,6 +48,14 @@ npx wrangler pages deploy public --project-name ip-test
 ```bash
 npx wrangler pages dev public
 ```
+
+## 前端资源缓存与发布
+
+Cloudflare Pages 会对 `.js` / `.css` 强制返回 `Cache-Control: public, max-age=14400`（4 小时），`_headers` 里的缓存设置无法覆盖。修改前端脚本或样式后：
+
+1. 先执行 `node scripts/stamp-assets.mjs`，脚本会按内容哈希重写 HTML 引用与 JS 模块 `import` 的 `?v=` 版本号；
+2. 再提交、部署。`index.html` 每次都会重新校验，新 HTML 指向的 `?v=` 已变化，浏览器会立即拉取新脚本；
+3. 若 Pages 使用 Git 集成，可将构建命令设为 `node scripts/stamp-assets.mjs`（输出目录仍为 `public`），每次构建自动更新版本号。
 
 ## 注意
 

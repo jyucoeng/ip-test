@@ -20,15 +20,15 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js";
+} from "./ai-cf.js?v=b2e8af62cf";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderDiagnosticCardDataUrl,
-} from "./card-export.js";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js";
-import { runDnsChecks } from "./dns.js";
+} from "./card-export.js?v=b2e8af62cf";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=b2e8af62cf";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=b2e8af62cf";
+import { runDnsChecks } from "./dns.js?v=b2e8af62cf";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -36,8 +36,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js";
+} from "./i18n.js?v=b2e8af62cf";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=b2e8af62cf";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -50,9 +50,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js";
-import { renderSiteIcon } from "./site-icons.js";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js";
+} from "./probe.js?v=b2e8af62cf";
+import { renderSiteIcon } from "./site-icons.js?v=b2e8af62cf";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=b2e8af62cf";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -61,8 +61,8 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js";
-import { runWebRtcCheck } from "./webrtc.js";
+} from "./utils.js?v=b2e8af62cf";
+import { runWebRtcCheck } from "./webrtc.js?v=b2e8af62cf";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -76,7 +76,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js";
+} from "./whoami.js?v=b2e8af62cf";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -85,7 +85,7 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js";
+} from "./trace.js?v=b2e8af62cf";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
