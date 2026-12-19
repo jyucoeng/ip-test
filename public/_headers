@@ -1,5 +1,26 @@
 /
-  Content-Type: text/html; charset=utf-8
-  /index.html
-  Content-Type: text/html; charset=utf-8
-  
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+/css/*
+  Cache-Control: public, max-age=3600
+
+/js/*
+  Cache-Control: public, max-age=3600
+
+/vendor/*
+  Cache-Control: public, max-age=86400
+
+/site-icons/*
+  Cache-Control: public, max-age=86400
+
+/cdn-logo/*
+  Cache-Control: public, max-age=86400

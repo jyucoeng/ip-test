@@ -1,864 +1,1588 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>小叮当 × IP Test — 独立分模块 IP 分流、云选区测速与深度体检</title>
-<meta name="description" content="ip.dingdang.de5.net 出口检测、36 站分流透视、60 站连通测试、AI 信任评分、IP 体检、泄漏检测">
-<style>
-:root{--bg:#070b14;--bg2:#0b1120;--panel:#0e1626;--card:#111c30;--card2:#0d1729;--line:#1e2c47;--line2:#2a3d63;--text:#eaf0ff;--muted:#8fa1bf;--dim:#64769a;--accent:#5b9dff;--accent2:#7c5cff;--green:#2fd68f;--red:#ff6b81;--yellow:#ffc94d;--cyan:#38d6e8}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:radial-gradient(900px 420px at 50% -120px,rgba(91,157,255,.20),transparent 65%),radial-gradient(700px 380px at 90% 0,rgba(124,92,255,.13),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 320px);min-height:100vh}
-a{color:var(--accent);text-decoration:none}
-.wrap{max-width:1200px;margin:0 auto;padding:0 18px}
-/* 顶部 */
-header{padding:34px 0 6px;text-align:center}
-.logo{display:inline-flex;align-items:center;gap:12px}
-.logo .mark{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 26px rgba(91,157,255,.35)}
-h1{margin:0;font-size:32px;letter-spacing:.5px;font-weight:800}
-h1 .x{color:var(--accent)}
-.tagline{color:var(--muted);font-size:14px;margin-top:10px}
-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0 4px}
-nav a{color:var(--muted);padding:7px 16px;border:1px solid var(--line);border-radius:99px;font-size:13px;background:rgba(17,28,48,.6);transition:.15s}
-nav a:hover{color:var(--text);border-color:var(--line2)}
-nav a.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;font-weight:600}
-main{padding:18px 0 30px;display:grid;gap:18px}
-.page{display:none;gap:18px}
-.page.on{display:grid}
-/* 对比模式横幅 */
-.banner{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border-radius:14px;border:1px solid rgba(47,214,143,.35);background:linear-gradient(90deg,rgba(47,214,143,.10),rgba(56,214,232,.08));color:#b9f4dc;font-size:14px;text-align:center}
-.banner .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(47,214,143,.6);animation:pulse 1.8s infinite;flex:none}
-@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(47,214,143,0)}100%{box-shadow:0 0 0 0 rgba(47,214,143,0)}}
-.statusline{color:var(--muted);font-size:13px;text-align:center;margin:-6px 0 0}
-.statusline b{color:var(--cyan);font-weight:600}
-/* 四张出口卡片 */
-.exit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.exit-card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;overflow:hidden;min-height:168px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
-.exit-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.exit-card.cn::before{background:linear-gradient(90deg,#ff6b81,#ffc94d)}
-.exit-card.ov::before{background:linear-gradient(90deg,var(--green),var(--cyan))}
-.exit-card.v6::before{background:linear-gradient(90deg,var(--accent2),#ff6bd5)}
-.exit-card .head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.exit-card .name{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.3px}
-.badge{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
-.badge.ok{color:var(--green);border-color:rgba(47,214,143,.45)}
-.badge.bad{color:var(--red);border-color:rgba(255,107,129,.45)}
-.exit-card .ip{font-size:21px;font-weight:800;margin:14px 0 4px;word-break:break-all;line-height:1.25;font-variant-numeric:tabular-nums}
-.exit-card .ip.small{font-size:15px}
-.exit-card .meta{color:var(--muted);font-size:12.5px;line-height:1.9;margin-top:8px}
-.exit-card .meta b{color:var(--text);font-weight:600}
-.exit-card .wait{color:var(--dim);font-size:13px;margin-top:14px}
-/* 通用面板 */
-section{background:linear-gradient(180deg,var(--panel),var(--card2));border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
-section h2{margin:0 0 6px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-section .desc{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.7}
-.progress{margin-left:auto;font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums;border:1px solid var(--line2);padding:2px 12px;border-radius:99px}
-/* 预检摘要 */
-.summary{display:flex;gap:14px;align-items:flex-start}
-.summary .ico{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px;background:rgba(91,157,255,.12);border:1px solid var(--line2)}
-.summary .body{font-size:14px;line-height:1.8;color:var(--muted)}
-.summary .body b{color:var(--text)}
-/* 三入口按钮 */
-.entry-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.entry{display:flex;align-items:center;justify-content:center;gap:8px;padding:17px 14px;border-radius:14px;font-size:15.5px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 28px rgba(91,157,255,.25);transition:.15s;text-align:center}
-.entry:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(91,157,255,.35)}
-.entry.alt{background:linear-gradient(135deg,#0ea5b7,#2fd68f);box-shadow:0 10px 28px rgba(47,214,143,.20)}
-.entry.alt2{background:linear-gradient(135deg,#7c5cff,#ff6bd5);box-shadow:0 10px 28px rgba(255,107,213,.20)}
-/* 去重汇总 */
-.dedupe{display:flex;flex-wrap:wrap;gap:10px}
-.ip-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:14px;font-variant-numeric:tabular-nums;transition:.15s}
-.ip-chip:hover{border-color:var(--accent);transform:translateY(-1px)}
-.ip-chip .cnt{font-size:11px;color:#081226;background:var(--cyan);border-radius:99px;padding:1px 8px;font-weight:700}
-.ip-chip .loc{color:var(--muted);font-size:12px}
-/* 表格 */
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:680px}
-thead th{text-align:left;color:var(--muted);font-weight:600;font-size:12.5px;padding:12px 14px;background:rgba(91,157,255,.06);border-bottom:1px solid var(--line2);white-space:nowrap}
-tbody td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle;word-break:break-all}
-tbody tr:last-child td{border-bottom:0}
-tbody tr:hover{background:rgba(91,157,255,.045)}
-.site-name{font-weight:600}
-.site-host{color:var(--dim);font-size:12px}
-.mono{font-variant-numeric:tabular-nums}
-.ok{color:var(--green)} .bad{color:var(--red)} .warn{color:var(--yellow)} .muted{color:var(--muted)} .dim{color:var(--dim)}
-.same-tag{font-size:11px;color:var(--green);border:1px solid rgba(47,214,143,.4);border-radius:99px;padding:1px 8px;margin-left:7px;white-space:nowrap}
-.diff-tag{font-size:11px;color:var(--yellow);border:1px solid rgba(255,201,77,.4);border-radius:99px;padding:1px 8px;margin-left:7px;white-space:nowrap}
-/* 表单与按钮 */
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:10px;padding:10px 20px;font-size:14px;cursor:pointer;font-weight:700}
-button:disabled{opacity:.5;cursor:default}
-input{background:var(--card);border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 14px;font-size:14px;min-width:240px;outline:none}
-input:focus{border-color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.kv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
-.kv .k{color:var(--muted);font-size:12px}
-.kv .v{font-size:15px;margin-top:5px;word-break:break-all;line-height:1.5}
-.big{font-size:24px;font-weight:800}
-.tag{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--line2);font-size:12px;margin-right:6px;color:var(--cyan)}
-.tool{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;color:var(--text);transition:.15s}
-.tool:hover{border-color:var(--accent);transform:translateY(-2px)}
-.tool b{display:block;margin-bottom:5px;font-size:15px}
-.tool span{color:var(--muted);font-size:12.5px;line-height:1.6}
-p{line-height:1.8;font-size:14px;color:var(--muted)}
-code{background:var(--card);padding:1px 7px;border-radius:6px;color:var(--cyan)}
-footer{color:var(--dim);font-size:12.5px;text-align:center;padding:8px 18px 34px;line-height:2}
-/* 连通测试 / AI 评分 */
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
-.stat{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
-.stat .num{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-.stat .lbl{color:var(--muted);font-size:12px;margin-top:4px}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11.5px;border:1px solid var(--line2);white-space:nowrap}
-.pill.ok{color:var(--green);border-color:rgba(47,214,143,.45);background:rgba(47,214,143,.08)}
-.pill.bad{color:var(--red);border-color:rgba(255,107,129,.45);background:rgba(255,107,129,.08)}
-.pill.wait{color:var(--yellow);border-color:rgba(255,201,77,.4)}
-.lat-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;min-width:90px}
-.lat-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--cyan))}
-.lat-bar i.slow{background:linear-gradient(90deg,var(--yellow),#ff9f43)}
-.lat-bar i.vslow{background:linear-gradient(90deg,#ff9f43,var(--red))}
-.ai-grid{display:grid;grid-template-columns:300px 1fr;gap:14px}
-.score-card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:24px 18px;text-align:center}
-.score-ring{width:168px;height:168px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) calc(var(--p,0)*1%),var(--line) 0);position:relative}
-.score-ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card2)}
-.score-ring .score-num{position:relative;font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.score-ring .score-lbl{position:relative;color:var(--muted);font-size:12px;margin-top:6px}
-.score-grade{font-size:17px;font-weight:700}
-.check-row{display:flex;align-items:flex-start;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
-.check-row:last-child{border-bottom:0}
-.check-row .ic{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;border:1px solid var(--line2)}
-.check-row .ic.ok{color:var(--green);border-color:rgba(47,214,143,.5)}
-.check-row .ic.bad{color:var(--red);border-color:rgba(255,107,129,.5)}
-.check-row .ic.warn{color:var(--yellow);border-color:rgba(255,201,77,.5)}
-.check-row .t{font-weight:600;font-size:14px}
-.check-row .d{color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:2px;word-break:break-all}
-.check-row .pts{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;padding-left:10px}
-@media(max-width:960px){.exit-grid{grid-template-columns:repeat(2,1fr)}.stat-grid{grid-template-columns:repeat(2,1fr)}.ai-grid{grid-template-columns:1fr}}
-@media(max-width:720px){.entry-grid{grid-template-columns:1fr}h1{font-size:25px}}
-@media(max-width:560px){.exit-grid{grid-template-columns:1fr}input{min-width:0;flex:1}section{padding:16px}.exit-card{min-height:0}}
-</style>
-</head>
-<body>
-<div class="wrap">
-<header>
-  <div class="logo"><span class="mark">🔔</span><h1>小叮当 <span class="x">×</span> IP Test</h1></div>
-  <div class="tagline">独立分模块 IP 分流、云选区测速与深度体检 · ip.dingdang.de5.net</div>
-  <nav id="nav">
-    <a href="#/" data-route="">首页</a><a href="#/ip" data-route="ip">IP 体检</a>
-    <a href="#/link" data-route="link">60 站连通</a><a href="#/ai" data-route="ai">AI 信任评分</a>
-    <a href="#/leak" data-route="leak">泄漏检测</a><a href="#/whoami" data-route="whoami">浏览器指纹</a>
-    <a href="#/tools" data-route="tools">工具</a>
-  </nav>
-</header>
-<main>
-<div class="page" data-page="">
-  <div class="banner"><span class="dot"></span><span>对比模式生效中 · 换节点后刷新页面可查看 IP 与延迟对比</span></div>
-  <p class="statusline" id="statusline">正在检测分流状态…</p>
+<html lang="zh-CN" data-theme="light" data-skin="plus">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>叮当 × IP Test — 独立分模块 IP 分流、云选区测速与深度体检</title>
+    <meta
+      name="description"
+      content="叮当 × IP Test：独立分模块 IP 与网络诊断工具，支持我的 IP 实时分流透视、多库 IP 深度体检评分、全球 60 站连通测试、AI 信任评分与防降智自检、GCP/OCI 选区与全球 MTR 路由追踪。"
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+    <script src="/vendor/leaflet/leaflet.js"></script>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
+    <header class="app-topbar">
+      <div class="topbar-inner">
+        <a href="#/" class="brand-wrap" data-route-link="/" aria-label="叮当 × IP Test">
+          <span class="brandmark" aria-hidden="true">叮</span>
+          <div class="brand-text">
+            <h1 class="brand-title" data-i18n="brandTitle">叮当 × IP Test</h1>
+            <span class="brand-sub" data-i18n="brandSub">IP &amp; ROUTING INSPECTOR</span>
+          </div>
+        </a>
 
-  <div class="exit-grid">
-    <div class="exit-card" id="card-me">
-      <div class="head"><span class="name">本站边缘出口（ip.dingdang.de5.net）</span><span class="badge" id="me-badge">CF - -</span></div>
-      <div class="ip" id="me-ip">检测中…</div>
-      <div class="meta" id="me-meta">归属地：<b>-</b>　ASN：<b>-</b>　延迟：<b>-</b></div>
-    </div>
-    <div class="exit-card cn" id="card-cn">
-      <div class="head"><span class="name">国内直连 · CN</span><span class="badge" id="cn-badge">直连探针</span></div>
-      <div class="ip" id="cn-ip">检测中…</div>
-      <div class="meta" id="cn-meta">等待国内探针返回…</div>
-    </div>
-    <div class="exit-card ov" id="card-ov">
-      <div class="head"><span class="name">海外代理 · IPv4</span><span class="badge" id="ov-badge">海外探针</span></div>
-      <div class="ip" id="ov-ip">检测中…</div>
-      <div class="meta" id="ov-meta">等待海外探针返回…</div>
-    </div>
-    <div class="exit-card v6" id="card-v6">
-      <div class="head"><span class="name">双栈出口 · IPv6</span><span class="badge" id="v6-badge">IPv6</span></div>
-      <div class="ip small" id="v6-ip">检测中…</div>
-      <div class="meta" id="v6-meta">检测 IPv6 连通性…</div>
-    </div>
-  </div>
+        <nav class="top-nav" aria-label="主功能导航">
+          <div class="nav-group-row">
+            <a href="#/" class="nav-link nav-top-pill is-active" data-route="/" data-nav-group="home">
+              <span data-i18n="navHome">我的 IP</span>
+            </a>
 
-  <section>
-    <div class="summary">
-      <div class="ico">🛡️</div>
-      <div class="body"><b>主出口预检摘要</b><br><span id="summary-text">正在预热主出口 IP 纯净度与多库属性…</span></div>
-    </div>
-  </section>
+            <a href="#/ip" class="nav-link nav-top-pill" data-route="/ip" data-nav-group="ip">
+              <span data-i18n="navIpCheck">IP 体检</span>
+            </a>
 
-  <div class="entry-grid">
-    <a class="entry" href="#/ip">进入 IP 体检报告 →</a>
-    <a class="entry alt" href="#/link">进入 60 站连通测试 →</a>
-    <a class="entry alt2" href="#/ai">AI 信任评分检测 →</a>
-  </div>
+            <a href="#/ai" class="nav-link nav-top-pill" data-route="/ai" data-nav-group="ai">
+              <span data-i18n="navAiShort">AI 检测</span>
+            </a>
 
-  <section>
-    <h2>分流出口 IP 去重汇总</h2>
-    <p class="desc">点击任意 IP 直接前往 IP 体检</p>
-    <div class="dedupe" id="dedupe"><span class="muted">正在聚合各网站真实出口 IP…</span></div>
-  </section>
+            <a href="#/link" class="nav-link nav-top-pill" data-route="/link" data-nav-group="link">
+              <span data-i18n="navLinkShort">连通测试</span>
+            </a>
 
-  <section id="split-section">
-    <h2>36 站真实 IP 分流透视表 <span class="progress" id="split-progress">0/36</span></h2>
-    <p class="desc">通过浏览器直连各站 /cdn-cgi/trace 采集真实出口 IP、CF 节点与归属地。失败多为对方未开跨域，属正常。</p>
-    <div class="row" style="margin-bottom:14px"><button id="btn-split">重新检测</button></div>
-    <div class="table-wrap">
-    <table>
-      <thead><tr><th>目标网站</th><th>真实出口 IP</th><th>CF 节点 / 耗时</th><th>归属地与运营商</th></tr></thead>
-      <tbody id="split-body"></tbody>
-    </table>
-    </div>
-  </section>
-</div>
+            <a href="#/whoami" class="nav-link nav-top-pill" data-route="/whoami" data-nav-group="whoami">
+              <span data-i18n="navWhoamiShort">你是谁</span>
+            </a>
 
-<div class="page" data-page="ip">
-  <section>
-    <h2>IP 体检报告</h2>
-    <p class="desc">归属地、ASN、机房 / 住宅 / 代理判断与风险提示。</p>
-    <div class="row">
-      <input id="intel-input" placeholder="输入 IP，留空查自己出口">
-      <button id="btn-intel">体检</button>
-    </div>
-    <div id="intel-result" style="margin-top:16px"></div>
-  </section>
-</div>
+            <div class="control-dropdown nav-group-wrap" data-nav-group="more">
+              <button
+                class="nav-link nav-group-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="nav-menu-more"
+                data-nav-trigger="more"
+              >
+                <span data-i18n="navGroupMore">更多工具</span>
+                <span class="more-caret" aria-hidden="true">▾</span>
+              </button>
+              <div id="nav-menu-more" class="topbar-option-menu nav-more-menu" role="menu">
+                <a href="#/leak" class="menu-option menu-nav-link" data-route="/leak" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navLeak">DNS &amp; WebRTC 泄露</strong>
+                    <span data-i18n="navLeakDesc">国内外 4 路递归 DNS 与 WebRTC UDP 穿帮同屏排查</span>
+                  </div>
+                </a>
+                <a href="#/trace" class="menu-option menu-nav-link" data-route="/trace" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navTrace">全球路由追踪 (MTR)</strong>
+                    <span data-i18n="navTraceDesc">去程/回程实时 MTR、精品线路识别与地图</span>
+                  </div>
+                </a>
+                <a href="#/cloudflare" class="menu-option menu-nav-link" data-route="/cloudflare" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navCf">Cloudflare 调度 &amp; 测速</strong>
+                    <span data-i18n="navCfDesc">8 级套餐 PoP 调度与边缘下载带宽测速</span>
+                  </div>
+                </a>
+                <a href="#/cloud" class="menu-option menu-nav-link" data-route="/cloud" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navCloud">GCP / OCI 云机房选区</strong>
+                    <span data-i18n="navCloudDesc">76 个全球云节点直连物理延迟排行</span>
+                  </div>
+                </a>
+                <a href="#/status" class="menu-option menu-nav-link" data-route="/status" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navStatus">26 项官方服务状态</strong>
+                    <span data-i18n="navStatusDesc">AI / 云厂商 / 开发平台实时故障追踪</span>
+                  </div>
+                  <span id="nav-status-badge" class="nav-mini-badge" hidden></span>
+                </a>
+                <a href="#/whois" class="menu-option menu-nav-link" data-route="/whois" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navWhois">Whois / RDAP 查询</strong>
+                    <span data-i18n="navWhoisDesc">1,400+ 后缀与 IP 段注册信息</span>
+                  </div>
+                </a>
+                <a href="#/tools" class="menu-option menu-nav-link" data-route="/tools" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navTools">脚本与命令库</strong>
+                    <span data-i18n="navToolsDesc">VPS 常用体检脚本、curl 接口与对比基准</span>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </div>
+        </nav>
 
-<div class="page" data-page="leak">
-  <section>
-    <h2>WebRTC 泄漏检测</h2>
-    <p class="desc">收集 ICE candidate 中的 IP，与出口 IP 对比。</p>
-    <div class="row"><button id="btn-webrtc">开始检测</button></div>
-    <div id="webrtc-result" style="margin-top:16px"></div>
-  </section>
-  <section>
-    <h2>DNS 泄漏说明</h2>
-    <p>DNS 泄漏指代理开启时，域名解析仍走本地运营商 DNS，暴露真实所在地与访问意图。本站无法在纯前端可靠测出你的递归解析器（需要自有域名权威 DNS 记录查询来源），可配合 <code>dnsleaktest.com</code> 等专用站核对：若结果出现本地运营商的 DNS 服务器，即存在泄漏。</p>
-    <p>常见修法：代理客户端开启远程 DNS / Fake-IP，浏览器开启安全 DNS（DoH），系统 DNS 改为 1.1.1.1 / 8.8.8.8，并关闭 IPv6 或确保 v6 也走代理。</p>
-    <div class="row"><button id="btn-doh">测 DoH 解析（Cloudflare）</button><span class="muted" style="font-size:12.5px">经 DoH 查询 example.com，验证加密 DNS 通道可用</span></div>
-    <div id="doh-result" style="margin-top:14px"></div>
-  </section>
-</div>
+        <div class="app-controls">
+          <button
+            id="btn-refresh-all"
+            class="icon-btn"
+            type="button"
+            data-i18n-title="refreshCurrent"
+            title="刷新当前页探测"
+            aria-label="刷新当前页探测"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
 
-<div class="page" data-page="link">
-  <section>
-    <h2>60 站连通测试 <span class="progress" id="link-progress">0/60</span></h2>
-    <p class="desc">从你的浏览器直连 60 个常见站点，测可达性与耗时。跨域不透明响应也计为可达；超时 / 连接失败计为不可达。</p>
-    <div class="stat-grid">
-      <div class="stat"><div class="num ok" id="link-ok">-</div><div class="lbl">可达</div></div>
-      <div class="stat"><div class="num bad" id="link-fail">-</div><div class="lbl">不可达</div></div>
-      <div class="stat"><div class="num" id="link-avg">-</div><div class="lbl">平均耗时 ms</div></div>
-      <div class="stat"><div class="num" id="link-fast">-</div><div class="lbl">最快站点</div></div>
-    </div>
-    <div class="row" style="margin-bottom:14px"><button id="btn-link">重新测试</button><span class="muted" style="font-size:12.5px" id="link-status">进入本页自动开始</span></div>
-    <div class="table-wrap">
-    <table>
-      <thead><tr><th>目标网站</th><th>状态</th><th>耗时</th><th style="min-width:130px">延迟条</th><th>说明</th></tr></thead>
-      <tbody id="link-body"></tbody>
-    </table>
-    </div>
-  </section>
-</div>
+          <div class="control-dropdown">
+            <button
+              id="btn-privacy-menu"
+              class="icon-btn"
+              type="button"
+              data-i18n-title="privacyMenuTitle"
+              title="隐私截图保护"
+              aria-label="隐私截图保护"
+              aria-expanded="false"
+              aria-controls="privacy-menu"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span class="icon-dot" aria-hidden="true"></span>
+            </button>
+            <div id="privacy-menu" class="topbar-option-menu privacy-menu" role="menu">
+              <div class="menu-section-title" data-i18n="privacyMenuTitle">隐私截图保护</div>
+              <label class="privacy-item">
+                <span data-i18n="hideIp">打码隐藏所有 IP</span>
+                <input id="toggle-hide-ip" type="checkbox" />
+                <span class="mini-switch"></span>
+              </label>
+              <label class="privacy-item">
+                <span data-i18n="hideDomGeo">隐藏国内归属地</span>
+                <input id="toggle-hide-domestic-geo" type="checkbox" />
+                <span class="mini-switch"></span>
+              </label>
+              <label class="privacy-item">
+                <span data-i18n="hideAllGeo">隐藏全部归属地</span>
+                <input id="toggle-hide-all-geo" type="checkbox" />
+                <span class="mini-switch"></span>
+              </label>
+              <p class="privacy-tip" data-i18n="privacyTip">开启后即时脱敏，导出报告与卡片图也会同步打码。</p>
+            </div>
+          </div>
 
-<div class="page" data-page="ai">
-  <section>
-    <h2>AI 信任评分检测 <span class="progress" id="ai-progress">待检测</span></h2>
-    <p class="desc">以 ChatGPT / Claude 等 AI 站点的真实出口为准，综合出口类型、地区支持、时区与语言一致性、浏览器指纹打分。分数为环境参考，不代表账号风控结论。</p>
-    <div class="row" style="margin-bottom:14px"><button id="btn-ai">重新检测</button></div>
-    <div class="ai-grid">
-      <div class="score-card">
-        <div class="score-ring" id="ai-ring" style="--p:0"><div><div class="score-num" id="ai-score">-</div><div class="score-lbl">信任评分 / 100</div></div></div>
-        <div class="score-grade" id="ai-grade">检测中…</div>
-        <p style="font-size:12.5px" id="ai-exit">正在采集 AI 站点出口…</p>
+          <button
+            id="btn-lang-toggle"
+            class="icon-btn"
+            type="button"
+            data-i18n-title="langSwitchTitle"
+            title="切换语言 (中/EN)"
+            aria-label="切换语言 (中/EN)"
+          >
+            <span id="lang-btn-label" class="lang-badge-text">EN</span>
+          </button>
+        </div>
       </div>
-      <section style="padding:8px 20px">
-        <div id="ai-checks"><p>正在检测…</p></div>
+    </header>
+
+    <main class="app-shell">
+      <div id="baseline-banner" class="baseline-banner">
+        <span id="baseline-banner-text" data-i18n="baselineHintActive">对比模式生效中 · 换节点后刷新页面可查看 IP 与延迟对比</span>
+        <span id="baseline-time" class="mono"></span>
+      </div>
+
+      <!-- ================================================================
+           VIEW 1: 我的 IP (#/) — Hero + 三路出口 + 快捷接驳栏 + 分流去重 + 36 站分流透视
+           ================================================================ -->
+      <section id="view-home" class="page-view is-active" aria-label="我的 IP 与实时分流">
+        <!-- Hero 与三路对比 -->
+        <div class="content-card hero-card stagger-item" style="--stagger: 0">
+          <div class="hero-top-strip">
+            <div class="hero-status-left">
+              <span class="live-indicator" aria-hidden="true"></span>
+              <div id="routing-status-pill" class="status-pill">
+                <span class="pill-dot" aria-hidden="true"></span>
+                <span id="routing-status-text">正在检测分流状态...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-layout">
+            <div class="hero-box">
+              <div class="hero-top">
+                <span id="hero-label" class="hero-label">本站边缘出口</span>
+                <div class="hero-badges">
+                  <span id="hero-ip-type-badge" class="ip-type-badge" hidden></span>
+                  <span id="hero-colo-badge" class="mini-badge">CF -</span>
+                  <span id="hero-proto-badge" class="mini-badge">-</span>
+                </div>
+              </div>
+              <div class="hero-ip-row">
+                <span id="hero-ip" class="hero-ip is-loading-pulse" title="点击复制主 IP">检测中...</span>
+                <div class="hero-actions">
+                  <button id="btn-copy-hero-ip" class="copy-pill-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <span data-i18n="copyIp">复制 IP</span>
+                  </button>
+                  <button id="btn-inspect-hero-ip" class="secondary-pill-btn" type="button" data-i18n="inspectMyIp">
+                    体检此 IP
+                  </button>
+                </div>
+              </div>
+              <div class="hero-meta-grid">
+                <span class="hero-meta-item"><span data-i18n="labelLocation">归属地：</span><strong id="hero-location">-</strong></span>
+                <span class="hero-meta-item"><span data-i18n="labelAsn">ASN：</span><strong id="hero-asn">-</strong></span>
+                <span class="hero-meta-item"><span data-i18n="labelLatency">延迟：</span><strong id="hero-rtt" class="num">-</strong></span>
+              </div>
+            </div>
+
+            <div class="summary-cards">
+              <div class="summary-card tone-olive" id="summary-domestic-cell">
+                <div class="summary-card-head">
+                  <span class="summary-tag tone-olive" data-i18n="cardDomTitle">国内直连 · CN</span>
+                  <span id="diff-domestic" class="diff-badge changed" hidden></span>
+                  <button type="button" class="summary-inspect-btn" id="btn-inspect-dom" data-i18n="btnMiniInspect">体检 ↗</button>
+                </div>
+                <div class="summary-val-row">
+                  <div id="summary-domestic-ip" class="summary-val is-loading-pulse">检测中...</div>
+                </div>
+                <div id="summary-domestic-geo" class="summary-sub" data-i18n="waitDom">等待国内探针返回...</div>
+              </div>
+
+              <div class="summary-card tone-blue" id="summary-overseas-v4-cell">
+                <div class="summary-card-head">
+                  <span class="summary-tag tone-blue" data-i18n="cardOverTitle">海外代理 · IPv4</span>
+                  <span id="diff-overseas-v4" class="diff-badge changed" hidden></span>
+                  <button type="button" class="summary-inspect-btn" id="btn-inspect-over" data-i18n="btnMiniInspect">体检 ↗</button>
+                </div>
+                <div class="summary-val-row">
+                  <div id="summary-overseas-v4" class="summary-val is-loading-pulse">检测中...</div>
+                </div>
+                <div id="summary-overseas-v4-geo" class="summary-sub" data-i18n="waitOver">等待海外探针返回...</div>
+              </div>
+
+              <div class="summary-card tone-terra" id="summary-v6-cell">
+                <div class="summary-card-head">
+                  <span class="summary-tag tone-terra" data-i18n="cardV6Title">双栈出口 · IPv6</span>
+                  <span id="diff-v6" class="diff-badge changed" hidden></span>
+                  <button type="button" class="summary-inspect-btn" id="btn-inspect-v6" data-i18n="btnMiniInspect">体检 ↗</button>
+                </div>
+                <div class="summary-val-row">
+                  <div id="summary-v6" class="summary-val is-loading-pulse">检测中...</div>
+                </div>
+                <div id="summary-v6-geo" class="summary-sub" data-i18n="waitV6">检测 IPv6 连通性...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 三大子板块快捷接驳栏 + 分流出口去重 -->
+        <div class="content-card accent-blue stagger-item" style="--stagger: 1">
+          <div id="home-bridge-bar" class="home-bridge-bar">
+            <div class="home-bridge-summary">
+              <span class="home-bridge-k" data-i18n="bridgePurityLabel">主出口预检摘要</span>
+              <span id="home-bridge-purity" class="home-bridge-v is-loading-pulse">正在预热主出口 IP 纯净度与多库属性...</span>
+            </div>
+            <div class="home-bridge-actions">
+              <a href="#/ip" class="action-chip-btn is-active" data-route="/ip" data-i18n="bridgeGoIp">进入 IP 体检报告 →</a>
+              <a href="#/link" class="action-chip-btn" data-route="/link" data-i18n="bridgeGoLink">进入 60 站连通测试 →</a>
+              <a href="#/ai" class="action-chip-btn" data-route="/ai" data-i18n="bridgeGoAi">AI 信任评分检测 →</a>
+            </div>
+          </div>
+
+          <div class="unique-exits-box" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line);">
+            <div class="unique-exits-head">
+              <span class="unique-exits-label" data-i18n="secUniqueExits">分流出口 IP 去重汇总（点击任意 IP 直接前往 IP 体检）</span>
+            </div>
+            <div id="unique-exits-list" class="unique-exits-list">
+              <span class="card-subtitle is-loading-pulse" data-i18n="uniqueExitsLoading">正在聚合各网站真实出口 IP...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 36 站真实分流透视表 -->
+        <div id="split-matrix-card" class="content-card accent-terra stagger-item split-matrix-card" style="--stagger: 2">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-terra"></span>
+              <div>
+                <h2 id="heading-split-matrix" class="card-title" data-i18n="secSplitMatrix">36 站真实 IP 分流透视表</h2>
+                <div class="card-subtitle" data-i18n="splitMatrixSub">通过浏览器直连各站 /cdn-cgi/trace 采集真实出口 IP、CF 节点与归属地</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <span id="split-matrix-summary" class="card-pill tone-terra num">0/36</span>
+              <button id="btn-retest-split" class="action-chip-btn" type="button" data-i18n="btnRetestSplit">重测分流表</button>
+            </div>
+          </div>
+
+          <div class="split-toolbar">
+            <div id="split-filter-bar" class="filter-bar" role="group" aria-label="网站分类筛选"></div>
+            <div class="split-search-wrap">
+              <input
+                id="split-search-input"
+                class="text-input compact-input"
+                type="search"
+                autocomplete="off"
+                data-i18n-placeholder="splitSearchPlaceholder"
+                placeholder="筛选网站或域名，如 gpt / okx"
+              />
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="split-matrix-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colWebsite">目标网站</th>
+                  <th data-i18n="colExitIp">真实出口 IP</th>
+                  <th data-i18n="colColo">CF 节点 / 耗时</th>
+                  <th data-i18n="colGeo">归属地与运营商</th>
+                </tr>
+              </thead>
+              <tbody id="split-matrix-body"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
+
+      <!-- ================================================================
+           VIEW 2: IP 体检 (#/ip) — 多库纯净度评分 / IPQuality 矩阵 / 解锁 / 地图 / BGP
+           ================================================================ -->
+      <section id="view-intel" class="page-view" hidden aria-label="IP 体检与深度情报">
+        <div id="intel-bridge-strip" class="module-bridge-strip stagger-item" style="--stagger: 0">
+          <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
+          <div class="module-bridge-right">
+            <a href="#/ai" class="action-chip-btn" data-route="/ai" data-i18n="bridgeGoAi">AI 信任评分检测 →</a>
+            <a href="#/link" class="action-chip-btn" data-route="/link" data-i18n="bridgeGoLink">进入 60 站连通测试 →</a>
+          </div>
+        </div>
+
+        <div id="ip-intel-card" class="content-card accent-blue stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="secLookupTitle">IP 纯净度评分与深度情报体检</h2>
+                <div class="card-subtitle" data-i18n="homePuritySub">聚焦 IP 本身纯净度：多库类型投票、客观欺诈/滥用分、16 路黑名单与多源位置对照；支持输入任意 IP / 域名手动体检</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <div class="home-purity-switcher" role="group" aria-label="出口快速切换">
+                <button type="button" class="filter-pill is-active" data-home-intel="overseas" data-i18n="homePurityOver">海外出口</button>
+                <button type="button" class="filter-pill" data-home-intel="domestic" data-i18n="homePurityDom">国内直连</button>
+              </div>
+              <span class="card-pill tone-blue" data-i18n="lookupPill">0–100 可信评分</span>
+            </div>
+          </div>
+
+          <form id="lookup-form" class="lookup-form" novalidate>
+            <div class="lookup-input-wrap">
+              <input
+                id="lookup-input"
+                class="text-input mono"
+                type="text"
+                autocomplete="off"
+                data-i18n-placeholder="lookupPlaceholder"
+                placeholder="输入 IPv4 / IPv6 或域名，支持逗号分隔批量对比（例如 1.1.1.1, 8.8.8.8）"
+              />
+              <button
+                id="btn-lookup-clear"
+                class="lookup-clear-btn"
+                type="button"
+                aria-label="清空"
+                title="清空输入"
+                hidden
+              >×</button>
+            </div>
+            <button id="btn-lookup-submit" class="copy-pill-btn" type="submit" data-i18n="btnLookup">深度体检</button>
+          </form>
+
+          <div class="lookup-presets">
+            <span>快捷示例：</span>
+            <button type="button" class="preset-btn" data-lookup-preset="1.1.1.1">1.1.1.1</button>
+            <button type="button" class="preset-btn" data-lookup-preset="8.8.8.8">8.8.8.8</button>
+            <button type="button" class="preset-btn" data-lookup-preset="github.com">github.com</button>
+            <button type="button" class="preset-btn" data-lookup-preset="223.5.5.5">223.5.5.5</button>
+            <button type="button" class="preset-btn is-accent" id="btn-lookup-batch-preset" data-i18n="btnBatchPreset">批量对比示例</button>
+            <button type="button" class="preset-btn is-accent" id="btn-lookup-dual-exit" data-i18n="btnBatchDualExit">对比本机双出口</button>
+          </div>
+
+          <div id="intel-history-bar" class="preset-row intel-history-row" hidden></div>
+
+          <div id="lookup-result" class="lookup-result">
+            <div class="is-loading-pulse" data-i18n="loading">正在自动体检当前出口 IP 纯净度与多库情报...</div>
+          </div>
+          <p id="lookup-hint" class="report-hint" hidden data-i18n="lookupHint">
+            整合 Scamalytics、ipapi.is、IPinfo、IP2Location、16 路黑名单、RIR 原生/广播判定、多源定位防送中与坐标地图。
+          </p>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: AI 专项检测 (#/ai) — Net.Coffee 风格 Claude / ChatGPT 信任评分与风控
+           ================================================================ -->
+      <section id="view-ai" class="page-view" hidden aria-label="AI 出口与风控深度检测">
+        <div class="content-card accent-terra stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-terra"></span>
+              <div>
+                <h2 class="card-title" data-i18n="aiPageTitle">AI 出口与信任评分深度检测</h2>
+                <div class="card-subtitle" data-i18n="aiPageSub">综合评估当前 Claude / ChatGPT / Gemini &amp; Antigravity 出口 IP 信任评分、可用性、防送中与防降智一致性</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <label class="ai-hide-ip-pill">
+                <span data-i18n="aiHideIpLabel">隐藏 IP</span>
+                <span class="privacy-switch-wrap">
+                  <input id="ai-hide-ip-toggle" type="checkbox" />
+                  <span class="mini-switch"></span>
+                </span>
+              </label>
+              <button id="btn-retest-ai" class="action-chip-btn" type="button" data-i18n="btnRetestAi">重测 AI 出口</button>
+            </div>
+          </div>
+
+          <div class="ai-mode-bar" role="tablist" aria-label="AI 服务切换">
+            <button type="button" class="ai-mode-btn is-active" data-ai-mode="claude">
+              <img class="site-icon" src="/site-icons/claude.svg" alt="" width="20" height="20" />
+              <span data-i18n="aiModeClaude">Claude AI 专项检测</span>
+            </button>
+            <button type="button" class="ai-mode-btn" data-ai-mode="gpt">
+              <img class="site-icon" src="/site-icons/chatgpt.svg" alt="" width="20" height="20" />
+              <span data-i18n="aiModeGpt">ChatGPT / Codex 专项检测</span>
+            </button>
+            <button type="button" class="ai-mode-btn" data-ai-mode="gemini">
+              <img class="site-icon" src="/site-icons/gemini.svg" alt="" width="20" height="20" />
+              <span data-i18n="aiModeGemini">Gemini / Antigravity 环境检测</span>
+            </button>
+          </div>
+
+          <div id="ai-dedicated-summary"></div>
+        </div>
+
+        <div class="content-card accent-blue stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <h2 class="card-title" data-i18n="secAiEnvTitle">用户设备环境与防降智一致性校验</h2>
+            </div>
+            <div class="header-actions">
+              <span id="ai-consistency-chip" class="status-chip neutral" data-i18n="aiEnvPill">防风控排查</span>
+              <a href="#/whoami" class="action-chip-btn" data-route="/whoami" data-i18n="aiGoWhoami">浏览器完整指纹 →</a>
+            </div>
+          </div>
+          <div id="ai-env-grid" class="ai-env-grid"></div>
+        </div>
+
+        <div class="split-grid stagger-item" style="--stagger: 2">
+          <div class="content-card accent-olive">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="accent-dot tone-olive"></span>
+                <div>
+                  <h2 class="card-title" data-i18n="aiHistoryTitle">AI 出口历史记录</h2>
+                  <div class="card-subtitle" data-i18n="aiHistoryPrivacy">100% 隐私友好，历史记录仅保存在当前浏览器本地</div>
+                </div>
+              </div>
+              <button id="btn-clear-ai-history" class="action-chip-btn" type="button" data-i18n="btnClearHistory">清除记录</button>
+            </div>
+            <div id="ai-history-list" class="history-list"></div>
+          </div>
+
+          <div class="content-card accent-terra">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="accent-dot tone-terra"></span>
+                <h2 class="card-title" data-i18n="aiGuideTitle">📖 AI 账号防风控与防降智排查要点</h2>
+              </div>
+            </div>
+            <div class="faq-list">
+              <details class="faq-item" open>
+                <summary data-i18n="aiFaqQ1">信任评分主要看哪些维度？为什么尽量避免机房共享出口？</summary>
+                <p data-i18n="aiFaqA1">综合评估官方支持地区、多库 IP 类型（家宽/商宽/机房）、代理/VPN/Tor/Bot/滥用标记、DNS 与 WebRTC 泄露，以及浏览器时区与语言一致性。机房共享 IP 因并发访问高，易触发频繁验证或 Claude/Codex 隐性降智。</p>
+              </details>
+              <details class="faq-item">
+                <summary data-i18n="aiFaqQ2">为什么建议同时核对浏览器时区、语言和出口国家？</summary>
+                <p data-i18n="aiFaqA2">现代反欺诈系统会比对服务端读取的 Accept-Language、客户端时区 (Intl) 与出口 IP 所在地。若节点在新加坡/美国而本地显示中文东八区，敏感注册或绑卡时建议开启独立指纹环境。</p>
+              </details>
+              <details class="faq-item">
+                <summary data-i18n="aiFaqQ3">为什么建议关闭或避开高风控 IPv6 段访问 Claude / OpenAI CLI？</summary>
+                <p data-i18n="aiFaqA3">许多双栈机场或廉价 VPS 分配同一 /64 IPv6 子网且被高频复用，导致极高关联风险；若发现双栈导致偶发风控，建议为 AI 域名强制优先 IPv4 出站。</p>
+              </details>
+              <details class="faq-item">
+                <summary data-i18n="aiFaqQ4">节点明明在美国/新加坡，为什么 Antigravity / Gemini 仍提示地区不可用？</summary>
+                <p data-i18n="aiFaqA4">除了出口 IP 本身之外，Google 会长期绑定 Google 账号归属国家与 Google Pay 账单资料。若页面判定 IP 合法但仍锁区，请点击「Gemini / Antigravity 环境检测」右侧工具箱中的「Google 账号地区关联查询 / 改区申诉」核对账号实际归属国。</p>
+              </details>
+              <details class="faq-item">
+                <summary data-i18n="aiFaqQ5">Gemini 网页能打开，为什么 Antigravity 客户端登录转圈或模型无响应？</summary>
+                <p data-i18n="aiFaqA5">Antigravity 除了登录页面外还会高频请求 antigravity.google、cloudcode-pa.googleapis.com 与 Google OAuth。请核对本页实测的三层端点耗时，并确认系统级 TUN / 增强模式接管了全部 Google 域名，且未被国内 IPv6 旁路抢占解析。</p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: 连通测试中心 (#/link) — 6 站极速预览 + 60 站连通点阵 + 12 CDN + 10 路探针
+           ================================================================ -->
+      <section id="view-link" class="page-view" hidden aria-label="全球连通性与 CDN 测速">
+        <div class="module-bridge-strip stagger-item" style="--stagger: 0">
+          <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
+          <div class="section-jump-bar" style="margin-bottom: 0" role="navigation" aria-label="页内区块跳转">
+            <button type="button" class="filter-pill is-active" data-jump-target="link-quick-card" data-i18n="jumpQuick6">主流 6 站快览</button>
+            <button type="button" class="filter-pill" data-jump-target="link-probes-section" data-i18n="jumpProbes60">60 站连通点阵</button>
+            <button type="button" class="filter-pill" data-jump-target="link-cdn-card" data-i18n="jumpCdn12">12 家全球 CDN</button>
+            <button type="button" class="filter-pill" data-jump-target="link-probes-card" data-i18n="jumpProbes10">10 路多源出口</button>
+          </div>
+        </div>
+
+        <div id="link-quick-card" class="content-card accent-terra stagger-item" style="--stagger: 0">
+          <div class="home-quick-box home-quick-standalone">
+            <div class="home-quick-head">
+              <span class="unique-exits-label" data-i18n="secQuickLink">主流网站实时连通性快览（持续轮询中）</span>
+              <a href="#/ip" class="inline-jump-link" data-route="/ip" data-i18n="bridgeGoIp">去查主出口 IP 纯净度 →</a>
+            </div>
+            <div id="home-quick-grid" class="home-quick-grid"></div>
+          </div>
+        </div>
+
+        <div class="metric-strip metric-strip-4 stagger-item" style="--stagger: 0">
+          <div class="metric-card tone-olive">
+            <span class="metric-label" data-i18n="metricDomAvg">中国大陆均值</span>
+            <strong id="metric-avg-cn" class="metric-value num">-</strong>
+            <span id="metric-sub-cn" class="metric-sub">-</span>
+          </div>
+          <div class="metric-card tone-blue">
+            <span class="metric-label" data-i18n="metricApacAvg">日本节点均值</span>
+            <strong id="metric-avg-jp" class="metric-value num">-</strong>
+            <span id="metric-sub-jp" class="metric-sub">-</span>
+          </div>
+          <div class="metric-card tone-blue">
+            <span class="metric-label" data-i18n="metricOverAvg">美国北美均值</span>
+            <strong id="metric-avg-us" class="metric-value num">-</strong>
+            <span id="metric-sub-us" class="metric-sub">-</span>
+          </div>
+          <div class="metric-card tone-terra">
+            <span class="metric-label" data-i18n="metricAiAvg">全球开发均值</span>
+            <strong id="metric-avg-global" class="metric-value num">-</strong>
+            <span id="metric-sub-global" class="metric-sub">-</span>
+          </div>
+        </div>
+
+        <div id="link-probes-section" class="content-card accent-olive stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <div>
+                <h2 class="card-title" data-i18n="secProbeTitle">全球 60 站连通性与 10 点波动点阵</h2>
+                <div class="card-subtitle" data-i18n="probeSub">覆盖中国大陆 (12) / 日本 (8) / 美国与北美 (24) / 全球与开发 (16)，取多轮中位数延迟</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <span id="probe-summary" class="card-subtitle">点击单卡可单独重测</span>
+              <button id="btn-live-probe" class="action-chip-btn" type="button" data-i18n="btnLiveProbe">开启持续监测</button>
+              <button id="btn-retest-probes" class="action-chip-btn" type="button" data-i18n="btnRetestProbes">重测全部 60 站</button>
+            </div>
+          </div>
+
+          <div class="dist-bar-box" aria-label="延迟分布摘要">
+            <div class="dist-bar-head">
+              <span class="dist-bar-title" data-i18n="distTitle">延迟健康分布摘要</span>
+              <div class="dist-legend">
+                <span class="dist-legend-item"><span class="dist-swatch good"></span><span data-i18n="distGood">优良 (&lt;120ms)</span>: <strong id="dist-count-good" class="num">0</strong></span>
+                <span class="dist-legend-item"><span class="dist-swatch warn"></span><span data-i18n="distWarn">一般 (120–350ms)</span>: <strong id="dist-count-warn" class="num">0</strong></span>
+                <span class="dist-legend-item"><span class="dist-swatch bad"></span><span data-i18n="distBad">较慢 / 超时</span>: <strong id="dist-count-bad" class="num">0</strong></span>
+              </div>
+            </div>
+            <div class="dist-segments">
+              <div id="dist-seg-good" class="dist-seg good" style="width: 0%"></div>
+              <div id="dist-seg-warn" class="dist-seg warn" style="width: 0%"></div>
+              <div id="dist-seg-bad" class="dist-seg bad" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="link-status-filter-bar" class="filter-bar" role="group" aria-label="连通性状态筛选" style="margin-bottom: 12px"></div>
+
+          <form id="custom-site-form" class="custom-site-form" novalidate>
+            <input
+              id="custom-site-input"
+              class="text-input mono"
+              type="text"
+              autocomplete="off"
+              data-i18n-placeholder="customPlaceholder"
+              placeholder="添加自定义域名，例如 emby.example.com 或 linux.do"
+            />
+            <button type="submit" class="copy-pill-btn" data-i18n="btnAddCustom">添加测速</button>
+          </form>
+
+          <div id="probe-groups-container" class="probe-sections"></div>
+        </div>
+
+        <div id="link-cdn-card" class="content-card accent-blue stagger-item" style="--stagger: 2">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="secCdnTitle">全球 12 家 CDN 命中节点矩阵</h2>
+                <div class="card-subtitle">探测各家国际 CDN 实际响应你的边缘 PoP 与往返耗时</div>
+              </div>
+            </div>
+            <button id="btn-retest-cdn" class="action-chip-btn" type="button" data-i18n="btnRetestCdn">重测 CDN</button>
+          </div>
+          <div id="cdn-grid" class="cdn-grid"></div>
+        </div>
+
+        <div id="link-probes-card" class="split-grid stagger-item" style="--stagger: 3">
+          <div class="content-card accent-olive">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="accent-dot tone-olive"></span>
+                <h2 class="card-title" data-i18n="secDomProbe">国内直连分流探针 (4 路)</h2>
+              </div>
+              <span class="card-pill tone-olive" data-i18n="pillDomRule">命中 CN / DIRECT</span>
+            </div>
+            <div id="ip-list-domestic" class="detail-list"></div>
+          </div>
+
+          <div class="content-card accent-blue">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="accent-dot tone-blue"></span>
+                <h2 class="card-title" data-i18n="secOverProbe">海外代理与双栈探针 (6 路)</h2>
+              </div>
+              <span class="card-pill tone-blue" data-i18n="pillOverRule">命中 PROXY / CF</span>
+            </div>
+            <div id="ip-list-overseas" class="detail-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 5: DNS & WebRTC 泄露综合排查 (#/leak)
+           ================================================================ -->
+      <section id="view-leak" class="page-view" hidden aria-label="DNS 与 WebRTC 泄露综合检测">
+        <div id="leak-overview-card" class="content-card accent-olive stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <div>
+                <h2 class="card-title" data-i18n="leakOverviewTitle">隐私边界综合防泄露体检（DNS + WebRTC）</h2>
+                <div class="card-subtitle" data-i18n="leakOverviewSub">同屏核查递归 DNS 解析出口与 WebRTC STUN UDP 候选地址，一次看全所有旁路泄露风险</div>
+              </div>
+            </div>
+            <button id="btn-retest-all-leaks" class="copy-pill-btn" type="button" data-i18n="btnRetestAllLeaks">一键并发重测全部</button>
+          </div>
+          <div class="leak-overview-grid">
+            <button type="button" class="leak-summary-tile" data-jump-target="leak-dns-card">
+              <span class="leak-summary-k" data-i18n="leakSummaryDnsTitle">递归 DNS 解析边界</span>
+              <span id="leak-summary-dns" class="status-chip neutral" data-i18n="notDetected">等待探测</span>
+            </button>
+            <button type="button" class="leak-summary-tile" data-jump-target="leak-webrtc-card">
+              <span class="leak-summary-k" data-i18n="leakSummaryRtcTitle">WebRTC / STUN UDP 边界</span>
+              <span id="leak-summary-webrtc" class="status-chip neutral" data-i18n="notDetected">等待探测</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="leak-dns-card" class="content-card accent-blue stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="dnsPageTitle">递归 DNS 泄露与出口分流检测</h2>
+                <div class="card-subtitle" data-i18n="dnsPageSub">并发探测国内（阿里云 DNS）与海外（IP-API EDNS / Fastly / Surfshark）四路解析器出口，排查代理下 DNS 是否仍走本地 ISP</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button id="btn-dns-quick" class="copy-pill-btn" type="button" data-i18n="btnQuickDns">快速重测 DNS</button>
+              <button id="btn-dns-deep" class="action-chip-btn" type="button" data-i18n="btnDeepDns">连续采样 2 轮</button>
+            </div>
+          </div>
+
+          <div class="feature-badges-strip">
+            <span class="feature-pill">🔒 4 路随机子域直探</span>
+            <span class="feature-pill">⚡ 毫秒级结果汇总</span>
+            <span class="feature-pill">🎯 国内/海外分流对比</span>
+            <span class="feature-pill">🛡️ 零日志无存储</span>
+          </div>
+
+          <div id="dns-verdict-banner" class="verdict-banner neutral">
+            <span id="dns-diagnosis-chip" class="status-chip neutral">正在分析...</span>
+            <span id="dns-verdict-desc" class="card-subtitle">正在汇总各路径实际承载 DNS 递归请求的解析器归属...</span>
+          </div>
+
+          <div id="dns-list" class="detail-list">
+            <div class="dns-empty is-loading-pulse" data-i18n="dnsLoading">正在探测递归 DNS 出口...</div>
+          </div>
+
+          <div class="faq-list" style="margin-top: 16px">
+            <details class="faq-item">
+              <summary>什么是 DNS 泄露？如何避免 DNS 泄露？</summary>
+              <p>使用海外代理时，若海外 DNS 探针仍返回本地电信/联通/移动 IP，说明 DNS 解析绕过了代理。请在代理客户端开启 Fake-IP 或远程 DNS 分流，并关闭浏览器不受代理规则控制的 DoH 设置。</p>
+            </details>
+          </div>
+        </div>
+
+        <div id="leak-webrtc-card" class="content-card accent-terra stagger-item" style="--stagger: 2">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-terra"></span>
+              <div>
+                <h2 class="card-title" data-i18n="webrtcPageTitle">WebRTC 真实 IP 与 UDP 分流泄露检测</h2>
+                <div class="card-subtitle" data-i18n="webrtcPageSub">同时向 Cloudflare / Google / Twilio 等 4 组 STUN 服务器发起 ICE 协商，排查浏览器是否绕过代理暴露内网或公网真实 IP</div>
+              </div>
+            </div>
+            <button id="btn-retest-webrtc" class="copy-pill-btn" type="button" data-i18n="btnRetestWebrtc">重新探测 WebRTC</button>
+          </div>
+
+          <div class="feature-badges-strip">
+            <span class="feature-pill">🔍 4 节点 STUN 并发探测</span>
+            <span class="feature-pill">🛡️ UDP 代理分流校验</span>
+            <span class="feature-pill">🏠 mDNS 匿名化识别</span>
+          </div>
+
+          <div id="webrtc-verdict-banner" class="verdict-banner neutral">
+            <span id="webrtc-status-badge" class="status-chip neutral">等待探测</span>
+            <span id="webrtc-verdict-desc" class="card-subtitle">正在采集浏览器 ICE Candidate 地址...</span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="webrtc-table">
+              <thead>
+                <tr>
+                  <th>候选 IP 地址</th>
+                  <th>地址分类</th>
+                  <th>传输协议</th>
+                  <th>候选类型</th>
+                  <th>端口</th>
+                </tr>
+              </thead>
+              <tbody id="webrtc-candidates-body"></tbody>
+            </table>
+          </div>
+
+          <div class="faq-list" style="margin-top: 16px">
+            <details class="faq-item">
+              <summary>为什么 WebRTC 容易暴露真实 IP？`mDNS` 算泄露吗？</summary>
+              <p>部分 HTTP 代理未接管浏览器的 UDP 流量，会导致 STUN 协商直接走本地宽带暴露 <code>srflx</code> 公网地址；现代浏览器将局域网 IP 隐藏为 <code>.local</code> mDNS 域名属于正常匿名保护。建议开启 TUN 模式或在浏览器禁用非代理 UDP。</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 7: Cloudflare 全景诊断与边缘测速 (#/cloudflare)
+           ================================================================ -->
+      <section id="view-cloudflare" class="page-view" hidden aria-label="Cloudflare 调度与边缘测速">
+        <div class="content-card accent-blue stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="cfPageTitle">Cloudflare 全景诊断与边缘测速</h2>
+                <div class="card-subtitle" data-i18n="cfPageSub">排查本站与 8 级 CF 套餐调度 PoP 差异（检测是否绕道 LAX/SJC）、TLS 密钥交换协议及浏览器直连边缘下载带宽</div>
+              </div>
+            </div>
+            <button id="btn-retest-cf-tier" class="action-chip-btn" type="button" data-i18n="btnRetestCfTier">重测 CF 调度</button>
+          </div>
+
+          <div id="cf-overview-grid" class="ai-env-grid"></div>
+        </div>
+
+        <div class="content-card accent-olive stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <div>
+                <h2 class="card-title" data-i18n="secCfTierTitle">8 级 Cloudflare 边缘调度对比</h2>
+                <div class="card-subtitle" data-i18n="cfTierSub">对比 Free / 企业站 / Workers / 1.1.1.1 / Speedtest 命中的实际节点与耗时</div>
+              </div>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="cf-tier-table">
+              <thead>
+                <tr>
+                  <th>服务 / 等级</th>
+                  <th>出口 IP</th>
+                  <th>命中机房 (Colo)</th>
+                  <th>协议 / 密钥交换 (KEX)</th>
+                  <th>耗时</th>
+                </tr>
+              </thead>
+              <tbody id="cf-tier-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="split-grid stagger-item" style="--stagger: 2">
+          <div class="content-card accent-terra">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="accent-dot tone-terra"></span>
+                <h2 class="card-title" data-i18n="secCfSpeedTitle">Cloudflare 边缘下载带宽与抖动测速</h2>
+              </div>
+              <button id="btn-cf-speedtest" class="copy-pill-btn" type="button" data-i18n="btnStartSpeedtest">开始边缘测速 (~13MB)</button>
+            </div>
+            <div id="cf-speedtest-panel" class="cf-speedtest-panel">
+              <div class="speed-metrics-row">
+                <div class="speed-metric"><span class="speed-label">边缘延迟</span><strong id="cf-sp-rtt" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label">抖动 Jitter</span><strong id="cf-sp-jitter" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label">平均下载</span><strong id="cf-sp-avg" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label">峰值速率</span><strong id="cf-sp-peak" class="num">-</strong></div>
+              </div>
+              <div class="speed-progress-track">
+                <div id="cf-sp-bar" class="speed-progress-fill" style="width: 0%"></div>
+              </div>
+              <div id="cf-sp-status" class="card-subtitle">点击上方按钮直接从浏览器向 speed.cloudflare.com 发起渐进下载测速</div>
+            </div>
+          </div>
+
+          <div class="content-card accent-blue">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="accent-dot tone-blue"></span>
+                <h2 class="card-title" data-i18n="cfHistoryTitle">近期 Cloudflare 命中节点历史 (本地保存)</h2>
+              </div>
+              <button id="btn-clear-cf-history" class="action-chip-btn" type="button" data-i18n="btnClearHistory">清空记录</button>
+            </div>
+            <div id="cf-history-list" class="history-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 8: 云机房选区 (#/cloud) — GCP 42 + OCI 34
+           ================================================================ -->
+      <section id="view-cloud" class="page-view" hidden aria-label="GCP 与 OCI 云机房延迟选区">
+        <div class="content-card accent-olive stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <h2 class="card-title" data-i18n="secCloudTitle">GCP 42 + OCI 34 全球机房选区测速</h2>
+            </div>
+            <div class="header-actions">
+              <span id="cloud-progress-text" class="card-pill tone-olive num">待进入测速</span>
+              <button id="btn-retest-apac" class="action-chip-btn" type="button" data-i18n="btnRetestApac">仅测亚太</button>
+              <button id="btn-retest-cloud" class="copy-pill-btn" type="button" data-i18n="btnRetestCloud">重新测速当前列表</button>
+            </div>
+          </div>
+
+          <div class="cloud-tip-banner" data-i18n="cloudTip">
+            💡 挑选直连 VPS 选区时，建议先将本机代理切为直连（或关闭代理）再测速，即可测得本地宽带到各区域机房的真实物理延迟。
+          </div>
+
+          <div class="cloud-controls-row">
+            <div class="filter-bar" id="cloud-provider-bar" role="group" aria-label="云服务商筛选">
+              <button type="button" class="filter-chip is-active" data-cloud-provider="all" data-i18n="cloudScopeAll">双云合并榜 (76)</button>
+              <button type="button" class="filter-chip" data-cloud-provider="gcp" data-i18n="cloudScopeGcp">Google Cloud (42)</button>
+              <button type="button" class="filter-chip" data-cloud-provider="oci" data-i18n="cloudScopeOci">Oracle Cloud (34)</button>
+            </div>
+            <div class="filter-bar" id="cloud-continent-bar" role="group" aria-label="大洲筛选">
+              <button type="button" class="filter-chip is-active" data-cloud-cont="all" data-i18n="cloudContAll">全部大洲</button>
+              <button type="button" class="filter-chip" data-cloud-cont="apac" data-i18n="cloudContApac">亚太推荐</button>
+              <button type="button" class="filter-chip" data-cloud-cont="na" data-i18n="cloudContNa">北美</button>
+              <button type="button" class="filter-chip" data-cloud-cont="eu" data-i18n="cloudContEu">欧洲</button>
+              <button type="button" class="filter-chip" data-cloud-cont="other" data-i18n="cloudContOther">南美/中东/非</button>
+            </div>
+          </div>
+
+          <div id="cloud-top3-wrap" class="cloud-top3-wrap">
+            <div class="group-heading">
+              <span class="group-label"><span class="accent-dot tone-olive"></span><span data-i18n="cloudTopTitle">当前筛选最优机房 Top 3</span></span>
+            </div>
+            <div id="cloud-top3-grid" class="cloud-top3-grid"></div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="cloud-regions-table">
+              <thead>
+                <tr>
+                  <th data-i18n="cloudColRank">排名</th>
+                  <th data-i18n="cloudColRegion">云商与区域</th>
+                  <th data-i18n="cloudColCode">区域 ID</th>
+                  <th data-i18n="cloudColMedian">中位延迟</th>
+                  <th data-i18n="cloudColMin">最佳 / 抖动</th>
+                </tr>
+              </thead>
+              <tbody id="cloud-regions-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 9: 服务状态大盘 (#/status) — 26 项官方服务状态
+           ================================================================ -->
+      <section id="view-status" class="page-view" hidden aria-label="官方服务状态大盘">
+        <div class="content-card accent-olive stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <div>
+                <h2 class="card-title" data-i18n="secStatusTitle">全球 26 项 AI / 云服务 / 开发平台官方状态大盘</h2>
+                <div class="card-subtitle" data-i18n="statusPageSub">实时聚合各服务官方 Statuspage 接口，自动置顶当前故障与计划维护服务（点击卡片展开近期事件）</div>
+              </div>
+            </div>
+            <button id="btn-refresh-status" class="copy-pill-btn" type="button" data-i18n="btnRefreshStatus">刷新官方状态</button>
+          </div>
+
+          <div id="status-cat-bar" class="filter-bar" role="group" aria-label="服务分类筛选"></div>
+          <div id="official-status-board"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 10: Whois / RDAP 查询 (#/whois)
+           ================================================================ -->
+      <section id="view-whois" class="page-view" hidden aria-label="Whois 与 RDAP 查询">
+        <div class="content-card accent-blue stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="whoisPageTitle">Whois / RDAP 域名与 IP 段注册查询</h2>
+                <div class="card-subtitle" data-i18n="whoisPageSub">支持通过标准 RDAP 注册局协议查询全球域名注册商、生命周期状态、Abuse 邮箱及 IPv4/IPv6 CIDR 分配归属</div>
+              </div>
+            </div>
+          </div>
+
+          <form id="whois-form" class="lookup-form" novalidate>
+            <input
+              id="whois-input"
+              class="text-input mono"
+              type="text"
+              autocomplete="off"
+              data-i18n-placeholder="whoisPlaceholder"
+              placeholder="输入域名或 IP，例如 cloudflare.com、openai.com 或 1.1.1.1"
+            />
+            <button id="btn-whois-submit" class="copy-pill-btn" type="submit" data-i18n="btnQueryWhois">查询 RDAP</button>
+          </form>
+
+          <div class="lookup-presets">
+            <span>常用示例：</span>
+            <button type="button" class="preset-btn" data-whois-preset="cloudflare.com">cloudflare.com</button>
+            <button type="button" class="preset-btn" data-whois-preset="github.com">github.com</button>
+            <button type="button" class="preset-btn" data-whois-preset="1.1.1.1">1.1.1.1</button>
+            <button type="button" class="preset-btn" data-whois-preset="8.8.8.8">8.8.8.8</button>
+          </div>
+
+          <div id="whois-result" class="lookup-result" hidden></div>
+        </div>
+      </section>
+
+      <!-- (CDN 与多源探针已合并至 VIEW 4 #/link) -->
+
+      <!-- ================================================================
+           VIEW 12: 脚本与命令库、对比基准 (#/tools)
+           ================================================================ -->
+      <section id="view-tools" class="page-view" hidden aria-label="脚本与命令库">
+        <div class="content-card accent-olive stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+              <div>
+                <h2 class="card-title" data-i18n="secCliTitle">VPS 一键脚本与终端命令库</h2>
+                <div class="card-subtitle" data-i18n="cliSubTitle">收录 NodeSeek/VPS 常用综合体检脚本、本站零依赖 curl 接口与本地网络诊断命令</div>
+              </div>
+            </div>
+            <span class="card-pill tone-olive" data-i18n="cliPill">一键复制开箱即用</span>
+          </div>
+
+          <div class="filter-bar" id="script-cat-bar" role="tablist" aria-label="命令分类筛选" style="margin-bottom: 14px">
+            <button type="button" class="filter-chip is-active" data-script-cat="all" data-i18n="scriptCatAll">全部命令 (20)</button>
+            <button type="button" class="filter-chip" data-script-cat="benchmark" data-i18n="scriptCatBench">VPS 体检神器 (8)</button>
+            <button type="button" class="filter-chip" data-script-cat="sys" data-i18n="scriptCatSys">系统与节点 (6)</button>
+            <button type="button" class="filter-chip" data-script-cat="cli" data-i18n="scriptCatCli">本站 CLI 接口 (4)</button>
+            <button type="button" class="filter-chip" data-script-cat="diag" data-i18n="scriptCatDiag">本地诊断命令 (2)</button>
+          </div>
+
+          <div class="cli-list cli-grid-2" id="tools-script-grid">
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">综合体检</span>
+                  <span class="cli-desc" data-i18n="cliBenchNq">NodeQuality (NQ) 全项 IP / 网络 / 流媒体体检</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-nq" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-nq">bash &lt;(curl -sL https://run.NodeQuality.com)</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">IP体检</span>
+                  <span class="cli-desc" data-i18n="cliBenchIpq">IPQuality 专项风险库 &amp; 流媒体解锁体检</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ipq" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-ipq">bash &lt;(curl -Ls https://Check.Place) -I</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">网络质量</span>
+                  <span class="cli-desc" data-i18n="cliBenchNetq">NetQuality 三网延迟、丢包与国际互联测评</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-netq" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-netq">bash &lt;(curl -Ls https://Check.Place) -N</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-terra">融合怪</span>
+                  <span class="cli-desc" data-i18n="cliBenchEcs">ECS 融合怪全能机器硬件 / 线路 / 解锁评测</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ecs" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-ecs">curl -L https://gitlab.com/spiritysdx/za/-/raw/main/ecs.sh -o ecs.sh &amp;&amp; chmod +x ecs.sh &amp;&amp; bash ecs.sh</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">性能跑分</span>
+                  <span class="cli-desc" data-i18n="cliBenchYabs">YABS CPU Geekbench / 磁盘 IO / 国际 iperf3</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-yabs" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-yabs">curl -sL yabs.sh | bash</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">回程路由</span>
+                  <span class="cli-desc" data-i18n="cliBenchNt">NextTrace 安装与三网回程路由可视化追踪</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-nt" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-nt">curl nxtrace.org/nt | bash</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-terra">流媒体</span>
+                  <span class="cli-desc" data-i18n="cliBenchUnlock">RegionRestrictionCheck 多地区流媒体解锁检测</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-unlock" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-unlock">bash &lt;(curl -L -s check.unlock.media)</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="benchmark">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">系统优化</span>
+                  <span class="cli-desc" data-i18n="cliBenchBbr">一键启用 Linux 内核原生 BBR + FQ 拥塞控制</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-bbr" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-bbr">echo -e "net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr" &gt;&gt; /etc/sysctl.conf &amp;&amp; sysctl -p</code>
+              </div>
+            </div>
+
+
+            <div class="cli-card" data-script-cat="sys">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">系统工具</span>
+                  <span class="cli-desc" data-i18n="cliSysLaoWang">老王系统工具箱 · 服务器综合管理与运维脚本</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-lw" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-lw">curl -fsSL https://raw.githubusercontent.com/eooce/ssh_tool/main/ssh_tool.sh -o ssh_tool.sh &amp;&amp; chmod +x ssh_tool.sh &amp;&amp; ./ssh_tool.sh</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="sys">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">节点脚本</span>
+                  <span class="cli-desc" data-i18n="cliSysDingdang">叮当节点一键脚本 · singbox.dingdang.de5.net 命令生成器（默认 rep 覆盖安装）</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ddn" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-ddn">bash &lt;(curl -Ls https://raw.githubusercontent.com/jyucoeng/singbox-tools/refs/heads/main/sb.sh) rep</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="sys">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-terra">WARP</span>
+                  <span class="cli-desc" data-i18n="cliSysWarp">WARP 一键脚本 · 安装 Cloudflare WARP 并配置网络接口 / 客户端</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-warp" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-warp">wget -N https://gitlab.com/fscarmen/warp/-/raw/main/menu.sh &amp;&amp; bash menu.sh [option] [lisence/url/token]</code>
+              </div>
+              <div class="card-subtitle" style="font-size:12.5px;line-height:1.7" data-i18n="cliSysWarpNote">常用 option：4（IPv4）、6（IPv6）、d（双栈）、c（客户端代理）、l（客户端 WARP）、e（流媒体接管）、w（WireProxy）；留空进入菜单。lisence/url/token 可填 WARP+ 许可码、订阅地址或 Zero Trust Token。</div>
+            </div>
+
+            <div class="cli-card" data-script-cat="sys">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">超流量断网</span>
+                  <span class="cli-desc" data-i18n="cliSysTraffic">超流量断网（保留 SSH）· 流量达到上限后自动断网但保留 SSH / DNS，月初恢复</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-traffic" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line" style="align-items:flex-start">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-traffic" style="white-space:pre;text-align:left">mkdir -p /root/traffic_routing &amp;&amp; wget -O /root/traffic_routing/traffic_ctrl.sh https://raw.githubusercontent.com/jyucoeng/gcp_traffic_routing/main/netMonitor/traffic_ctrl.sh &amp;&amp; chmod +x /root/traffic_routing/traffic_ctrl.sh &amp;&amp; cd /root/traffic_routing
+
+PLATFORM='gcp俄勒冈?' \
+LIMIT='?' \
+STAT_MODE=out \
+TELEGRAM_BOT_TOKEN='?' \
+TELEGRAM_CHAT_ID=? \
+bash traffic_ctrl.sh req</code>
+              </div>
+              <div class="card-subtitle" style="font-size:12.5px;line-height:1.7" data-i18n="cliSysTrafficNote">PLATFORM：平台标识（如 gcp / oracle 或自定义名称，示例中的「gcp俄勒冈」可按需替换）；LIMIT：流量上限，单位 GB（0 或 -1 表示不限）；STAT_MODE：统计口径，out 出站 / in 入站 / max / min / sum；TELEGRAM_BOT_TOKEN 与 TELEGRAM_CHAT_ID：可选 Telegram 通知凭据，不填不发通知；req：覆盖部署。超限后双向断网，仅保留 SSH / DNS，月初自动恢复。</div>
+            </div>
+
+            <div class="cli-card" data-script-cat="sys">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">系统更新</span>
+                  <span class="cli-desc" data-i18n="cliSysUpdateDebian">系统更新脚本 · Debian / Ubuntu（更新软件源并安装常用工具）</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-update-debian" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-update-debian">apt update -y &amp;&amp; apt install wget curl sudo unzip git -y</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="sys">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">系统更新</span>
+                  <span class="cli-desc" data-i18n="cliSysUpdateAlpine">系统更新脚本 · Alpine（更新软件源并安装常用工具）</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-update-alpine" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-update-alpine">apk update &amp;&amp; apk add sudo bash curl wget unzip</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="cli">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-desc" data-i18n="cliDescMain">终端查看完整出口画像（自动识别 curl）</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-main" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-main">curl https://&lt;本站域名&gt;</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="cli">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-desc" data-i18n="cliDescIp">分别获取纯文本 IPv4 / IPv6（DDNS 脚本适用）</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ip" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-ip">curl -4s https://&lt;本站域名&gt;/ip &amp;&amp; echo &amp;&amp; curl -6s https://&lt;本站域名&gt;/ip</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="cli">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-desc" data-i18n="cliDescJson">获取结构化 JSON（含 ASN / CF 节点 / 协议）</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-json" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-json">curl -s https://&lt;本站域名&gt;/json</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="cli">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-desc" data-i18n="cliDescHead">通过 HTTP 响应头读取实时边缘元数据</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-head" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-head">curl -sI https://&lt;本站域名&gt;</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="diag">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">耗时剖析</span>
+                  <span class="cli-desc" data-i18n="cliDiagTiming">测速 curl 分段耗时 (DNS / TCP / TLS / TTFB)</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-timing" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-timing">curl -o /dev/null -s -w "DNS:%{time_namelookup}s TCP:%{time_connect}s TLS:%{time_appconnect}s TTFB:%{time_starttransfer}s Total:%{time_total}s\n" https://&lt;本站域名&gt;/json</code>
+              </div>
+            </div>
+
+            <div class="cli-card" data-script-cat="diag">
+              <div class="cli-card-top">
+                <div class="cli-title-wrap">
+                  <span class="cli-badge tone-blue">出口查询</span>
+                  <span class="cli-desc" data-i18n="cliDiagDig">使用 OpenDNS 快速查验本地终端公网出口 IP</span>
+                </div>
+                <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-dig" data-i18n="btnCopyCmd">复制</button>
+              </div>
+              <div class="terminal-line">
+                <span class="terminal-prompt">$</span>
+                <code class="cli-code" id="cli-cmd-dig">dig +short myip.opendns.com @resolver1.opendns.com</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-card accent-terra stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-terra"></span>
+              <div>
+                <h2 class="card-title" data-i18n="toolsPageTitle">节点对比基准 &amp; Markdown 报告导出</h2>
+                <div class="card-subtitle" data-i18n="toolsPageSub">锁定当前出口作为基准快照，切换代理节点后即可实时对比 IP 与延迟变化；需要导出 IP 质量卡片请前往「IP 体检」板块</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button id="btn-toggle-baseline" class="action-chip-btn" type="button">
+                <span id="btn-baseline-text" data-i18n="btnPinBaseline">固定当前为对比基准</span>
+              </button>
+              <button id="btn-copy-report" class="copy-pill-btn" type="button" data-i18n="btnCopyMd">复制 Markdown 报告</button>
+            </div>
+          </div>
+          <p class="report-hint" data-i18n="reportHint">
+            自动汇总当前多路出口 IP、网站测速均值、DNS 与 CDN 节点；开启隐私保护时自动脱敏。
+          </p>
+          <pre id="report-preview" class="report-preview mono">正在汇总诊断数据...</pre>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 12: 你是谁 · 浏览器指纹与隐私伪装检测 (#/whoami)
+           ================================================================ -->
+      <section id="view-whoami" class="page-view" hidden aria-label="浏览器指纹与隐私检测">
+        <div class="content-card accent-olive stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <div>
+                <h2 class="card-title" data-i18n="whoamiTitle">网站眼里的你是谁 · 浏览器指纹与伪装检测</h2>
+                <div class="card-subtitle" data-i18n="whoamiSub">零授权采集浏览器、硬件、Canvas/WebGL/Audio 指纹与隐私防护，交叉排查代理伪装暴露面</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <span id="whoami-meta-pill" class="card-pill tone-olive num">检测中...</span>
+              <button type="button" id="btn-whoami-copy" class="action-chip-btn" data-i18n="whoamiCopyText">复制文字报告</button>
+              <button type="button" id="btn-whoami-json" class="action-chip-btn" data-i18n="whoamiExportJson">导出 JSON</button>
+              <button type="button" id="btn-whoami-rescan" class="copy-pill-btn" data-i18n="whoamiRescan">重新检测</button>
+            </div>
+          </div>
+
+          <div class="whoami-top-grid">
+            <div id="whoami-narrative-card" class="whoami-panel">
+              <div class="is-loading-pulse" data-i18n="loading">检测中...</div>
+            </div>
+            <div id="whoami-disguise-card" class="whoami-panel">
+              <div class="whoami-panel-head">
+                <span class="intel-subtitle" data-i18n="whoamiDisguiseTitle">伪装与隐私评估</span>
+                <div class="home-purity-switcher" role="group" aria-label="评估视角切换">
+                  <button type="button" class="filter-pill is-active" data-whoami-mode="disguise" data-i18n="whoamiModeDisguise">真人可信度</button>
+                  <button type="button" class="filter-pill" data-whoami-mode="privacy" data-i18n="whoamiModePrivacy">抗追踪隐私</button>
+                </div>
+              </div>
+              <div id="whoami-disguise-body">
+                <div class="is-loading-pulse" data-i18n="loading">检测中...</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="whoami-sim-bar" class="whoami-sim-bar">
+            <div class="whoami-sim-head">
+              <span class="intel-subtitle" data-i18n="whoamiSimTitle">想装成在哪儿上网？</span>
+              <select id="whoami-sim-select" class="text-input compact-select" aria-label="目标地区模拟">
+                <option value="AUTO" data-i18n="whoamiSimIpDefault">IP 所在地 (自动)</option>
+                <option value="US">🇺🇸 美国 (US · America/New_York)</option>
+                <option value="SG">🇸🇬 新加坡 (SG · Asia/Singapore)</option>
+                <option value="JP">🇯🇵 日本 (JP · Asia/Tokyo)</option>
+                <option value="GB">🇬🇧 英国 (GB · Europe/London)</option>
+                <option value="DE">🇩🇪 德国 (DE · Europe/Berlin)</option>
+                <option value="HK">🇭🇰 中国香港 (HK · Asia/Hong_Kong)</option>
+                <option value="TW">🇹🇼 中国台湾 (TW · Asia/Taipei)</option>
+                <option value="CN">🇨🇳 中国大陆 (CN · Asia/Shanghai)</option>
+              </select>
+            </div>
+            <div id="whoami-sim-results" class="whoami-sim-results"></div>
+          </div>
+        </div>
+
+        <div id="whoami-groups-grid" class="whoami-groups-grid stagger-item" style="--stagger: 1"></div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 13: 全球多节点路由追踪 (#/trace) — Globalping MTR + Leaflet
+           ================================================================ -->
+      <section id="view-trace" class="page-view" hidden aria-label="全球多节点路由追踪">
+        <div class="content-card accent-blue stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="tracePageTitle">全球多节点路由追踪 (MTR)</h2>
+                <div class="card-subtitle" data-i18n="tracePageSub">基于 Globalping 全球真实探针发起实时 MTR，自动识别 CN2 GIA / 9929 / CMIN2 并绘制跳点地图</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <span id="trace-quota-pill" class="card-pill tone-blue num">Globalping 就绪</span>
+            </div>
+          </div>
+
+          <div class="trace-controls-top">
+            <div class="home-purity-switcher" role="tablist" aria-label="追踪方向">
+              <button type="button" class="filter-pill is-active" data-trace-dir="outbound" data-i18n="traceDirOut">去程 (探针 → 目标)</button>
+              <button type="button" class="filter-pill" data-trace-dir="inbound" data-i18n="traceDirIn">回程 (选点 → 我)</button>
+            </div>
+            <div class="trace-options-inline">
+              <label class="trace-opt-label">
+                <span>协议</span>
+                <select id="trace-proto-select" class="text-input compact-select">
+                  <option value="ICMP" selected>ICMP</option>
+                  <option value="TCP">TCP 443</option>
+                  <option value="UDP">UDP</option>
+                </select>
+              </label>
+              <label class="trace-opt-label">
+                <span>包数</span>
+                <select id="trace-packets-select" class="text-input compact-select">
+                  <option value="3" selected>3 包/跳</option>
+                  <option value="5">5 包/跳</option>
+                  <option value="8">8 包/跳</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <form id="trace-form" class="trace-form" novalidate>
+            <div class="trace-probe-box">
+              <span class="trace-box-k">发起探针</span>
+              <div class="trace-probe-row">
+                <span id="trace-probe-summary" class="trace-probe-val">🇸🇬 Singapore · AS59253 (推荐)</span>
+                <button type="button" id="btn-trace-toggle-probes" class="action-chip-btn" data-i18n="traceSwitchProbe">更换 / 搜探针</button>
+              </div>
+            </div>
+            <div class="trace-target-box">
+              <span class="trace-box-k" id="trace-target-label">目标地址</span>
+              <input
+                id="trace-target-input"
+                class="text-input mono"
+                type="text"
+                value="1.1.1.1"
+                autocomplete="off"
+                data-i18n-placeholder="traceTargetPlaceholder"
+                placeholder="输入目标域名或 IP，例如 1.1.1.1、claude.ai 或 baidu.com"
+              />
+            </div>
+            <button id="btn-trace-start" class="copy-pill-btn trace-go-btn" type="submit" data-i18n="traceStartBtn">开始追踪</button>
+          </form>
+
+          <div class="lookup-presets">
+            <span>常用节点/目标：</span>
+            <button type="button" class="preset-btn" data-trace-preset="1.1.1.1">1.1.1.1</button>
+            <button type="button" class="preset-btn" data-trace-preset="claude.ai">claude.ai</button>
+            <button type="button" class="preset-btn" data-trace-preset="github.com">github.com</button>
+            <button type="button" class="preset-btn" data-trace-preset="baidu.com">baidu.com</button>
+            <button type="button" class="preset-btn" data-trace-preset="8.8.8.8">8.8.8.8</button>
+          </div>
+
+          <div id="trace-probe-drawer" class="trace-probe-drawer" hidden>
+            <div class="trace-drawer-head">
+              <input
+                id="trace-probe-search"
+                class="text-input compact-input"
+                type="search"
+                placeholder="搜索城市 / 国家码 / 运营商 / ASN，例如 HK、Tokyo、CN2、AS4134"
+              />
+              <div class="filter-bar">
+                <button type="button" class="filter-pill is-active" data-trace-probe-type="all">全部探针</button>
+                <button type="button" class="filter-pill" data-trace-probe-type="region">亚太精选</button>
+                <button type="button" class="filter-pill" data-trace-probe-type="us">北美</button>
+                <button type="button" class="filter-pill" data-trace-probe-type="eu">欧洲</button>
+              </div>
+            </div>
+            <div id="trace-probe-list" class="trace-probe-list">
+              <div class="is-loading-pulse">正在拉取 Globalping 全球在线探针列表...</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="trace-map-card" class="content-card accent-olive stagger-item" style="--stagger: 1">
+          <div class="intel-subhead">
+            <div>
+              <span class="intel-subtitle">全球路由跳点实时可视化地图（支持鼠标滚轮缩放）</span>
+              <div id="trace-map-legend" class="card-subtitle">绿线 &lt;15ms · 黄线 15–50ms · 橙/红线 &gt;50ms · 虚线为未定位跳转</div>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="btn-trace-fit" class="action-chip-btn" data-i18n="traceFitBtn">聚焦全路径</button>
+            </div>
+          </div>
+          <div class="geo-map-wrap">
+            <div id="trace-leaflet-map" class="intel-leaflet-map trace-leaflet-map" role="region" aria-label="路由追踪地图"></div>
+          </div>
+        </div>
+
+        <div id="trace-result-card" class="content-card accent-terra stagger-item" style="--stagger: 2" hidden>
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-terra"></span>
+              <div>
+                <h2 class="card-title" id="trace-result-title">路由追踪明细</h2>
+                <div class="card-subtitle" id="trace-result-sub">-</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="btn-trace-reverse" class="action-chip-btn" data-i18n="traceReverseBtn">一键测回程</button>
+              <button type="button" id="btn-trace-copy" class="action-chip-btn" data-i18n="traceCopyBtn">复制路由文本</button>
+            </div>
+          </div>
+          <div id="trace-summary-bar" class="trace-summary-bar"></div>
+          <div id="trace-timeline-body" class="trace-timeline-body"></div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <div data-i18n="footerLine1">叮当 × IP Test · 由 Cloudflare Workers 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起</div>
+      </footer>
+    </main>
+
+    <!-- 高清 IP 质量体检卡片图预览模态框（缩放/拖拽 + NS 图床直达） -->
+    <div id="card-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-card-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-status-title">
+            <svg class="modal-title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <h3 id="modal-card-title" class="card-title" data-i18n="modalCardReadyTitle">IP 质量体检卡片预览</h3>
+          </div>
+          <div class="modal-header-right">
+            <a
+              id="btn-modal-ns-host"
+              class="ns-host-pill"
+              href="https://www.nodeimage.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n-title="modalNsHostTip"
+              title="在新标签页打开 NodeSeek 官方图床 (NodeImage)"
+            >
+              <span data-i18n="modalNsHostBtn">打开 NS 图床</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            </a>
+            <button id="btn-close-modal" class="modal-close-icon-btn" type="button" aria-label="关闭">×</button>
+          </div>
+        </div>
+
+        <div class="modal-toolbar-row">
+          <label class="modal-privacy-compact">
+            <span class="privacy-switch-wrap">
+              <input id="card-mask-ip-toggle" type="checkbox" checked />
+              <span class="mini-switch"></span>
+            </span>
+            <span class="modal-privacy-label-text" data-i18n="cardMaskShort">隐私打码分享（IPv4前两段 / IPv6前三段）</span>
+          </label>
+
+          <div class="modal-zoom-controls" aria-label="图片缩放控制">
+            <button id="btn-zoom-out" class="zoom-step-btn" type="button" title="缩小 (−25%)" aria-label="缩小">−</button>
+            <button id="btn-zoom-reset" class="zoom-pct-btn num" type="button" title="重置为 100%">100%</button>
+            <button id="btn-zoom-in" class="zoom-step-btn" type="button" title="放大 (+25%)" aria-label="放大">+</button>
+            <button id="btn-zoom-actual" class="zoom-fit-btn" type="button" data-i18n="btnZoomClear">放大看清</button>
+          </div>
+        </div>
+
+        <div id="modal-preview-stage" class="modal-preview-stage">
+          <img id="modal-card-img" class="modal-img-zoomable" alt="IP 质量体检卡片图预览" draggable="false" />
+        </div>
+        <div class="modal-zoom-hint" data-i18n="modalZoomHint">支持滚轮缩放 · 放大后可拖拽查看细节 · 双击切换放大 · 右上角「打开 NS 图床」可直接 Ctrl+V 粘贴</div>
+
+        <div class="modal-actions-grid">
+          <button id="btn-modal-copy" class="modal-btn-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span id="btn-modal-copy-text" data-i18n="btnCopyCardImg">复制图片到剪贴板</span>
+          </button>
+          <button id="btn-modal-download" class="modal-btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span data-i18n="btnDownloadCardPng">下载 PNG 原图</span>
+          </button>
+        </div>
+      </div>
     </div>
-  </section>
-  <section>
-    <h2>AI 站点出口明细</h2>
-    <p class="desc">通过各站 /cdn-cgi/trace 采集真实出口 IP、CF 节点与归属地。</p>
-    <div class="table-wrap">
-    <table>
-      <thead><tr><th>AI 站点</th><th>真实出口 IP</th><th>CF 节点 / 耗时</th><th>归属地</th></tr></thead>
-      <tbody id="ai-body"></tbody>
-    </table>
-    </div>
-  </section>
-</div>
 
-<div class="page" data-page="whoami">
-  <section>
-    <h2>浏览器指纹 / AI 信任参考</h2>
-    <p class="desc">时区、语言、UA、屏幕与 Canvas 哈希的一致性是 AI 站点风控的常见参考项。</p>
-    <div class="grid" id="whoami-grid"></div>
-    <p style="font-size:12.5px">Canvas 指纹哈希仅本机计算，不上传。指纹越独特，越容易被跨站追踪。</p>
-  </section>
-</div>
+    <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-<div class="page" data-page="tools">
-  <section>
-    <h2>工具入口</h2>
-    <div class="grid" style="margin-top:14px">
-      <a class="tool" href="#/ip"><b>IP 体检</b><span>归属 / ASN / 机房住宅判断</span></a>
-      <a class="tool" href="#/link"><b>60 站连通</b><span>常见站点可达性与耗时</span></a>
-      <a class="tool" href="#/ai"><b>AI 信任评分</b><span>AI 出口与环境一致性</span></a>
-      <a class="tool" href="#/leak"><b>泄漏检测</b><span>WebRTC + DNS 说明</span></a>
-      <a class="tool" href="#/whoami"><b>浏览器指纹</b><span>UA / 屏幕 / Canvas 哈希</span></a>
-      <a class="tool" href="/ip" target="_blank"><b>CLI /ip</b><span>curl 返回出口 IP</span></a>
-      <a class="tool" href="/json" target="_blank"><b>CLI /json</b><span>出口信息 JSON</span></a>
-      <a class="tool" href="/text" target="_blank"><b>CLI /text</b><span>出口信息纯文本</span></a>
-    </div>
-  </section>
-</div>
-</main>
-<footer>小叮当 × IP Test · ip.dingdang.de5.net<br>CLI：curl https://ip.dingdang.de5.net/ip · /json · /text</footer>
-</div>
-
-<script>
-"use strict";
-var $ = function (id) { return document.getElementById(id); };
-var myIp = "", splitResults = {};
-
-function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
-}
-function kv(k, v) {
-  return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v || "-") + "</div></div>";
-}
-function parseTrace(text) {
-  var out = {};
-  text.split("\n").forEach(function (line) {
-    var i = line.indexOf("=");
-    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
-  });
-  return out;
-}
-function fetchTimeout(url, ms, opts) {
-  var ctrl = new AbortController();
-  var t = setTimeout(function () { ctrl.abort(); }, ms);
-  opts = opts || {};
-  opts.signal = ctrl.signal;
-  opts.cache = "no-store";
-  return fetch(url, opts).finally(function () { clearTimeout(t); });
-}
-function setBadge(id, text, cls) {
-  var b = $(id);
-  b.textContent = text;
-  b.className = "badge" + (cls ? " " + cls : "");
-}
-
-/* ---------- 四张出口卡片 ---------- */
-function enrichMeta(ip, metaId, extra) {
-  return fetchTimeout("/api/intel?target=" + encodeURIComponent(ip), 10000)
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (!d.ok) throw new Error("intel");
-      $(metaId).innerHTML =
-        "归属地：<b>" + esc([d.country, d.region, d.city].filter(Boolean).join(" · ") || "-") + "</b><br>" +
-        "ASN：<b>" + esc(d.asn || "-") + "</b>　运营商：<b>" + esc(d.isp || d.org || "-") + "</b><br>" +
-        "类型：<b>" + esc(d.type || "-") + "</b>" + (extra ? "　" + extra : "");
-      return d;
-    });
-}
-function loadMe() {
-  var start = performance.now();
-  return fetchTimeout("/api/me", 6000)
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) {
-      var ms = Math.round(performance.now() - start);
-      myIp = d.ip || "";
-      $("me-ip").textContent = d.ip || "未知";
-      setBadge("me-badge", "CF " + (d.colo || "-") + " · " + ms + "ms", "ok");
-      $("me-meta").innerHTML =
-        "归属地：<b>" + esc([d.country, d.region, d.city].filter(Boolean).join(" · ") || "-") + "</b><br>" +
-        "ASN：<b>" + esc(d.asn || "-") + "</b><br>" +
-        "延迟：<b>" + ms + "ms</b>　协议：<b>" + esc([d.protocol, d.tls].filter(Boolean).join(" / ") || "-") + "</b>";
-      loadSummary(d.ip);
-    })
-    .catch(function () {
-      return fetchTimeout("/cdn-cgi/trace", 6000)
-        .then(function (r) { return r.text(); })
-        .then(function (t) {
-          var d = parseTrace(t);
-          myIp = d.ip || "";
-          $("me-ip").textContent = d.ip || "未知";
-          setBadge("me-badge", "CF " + (d.colo || "-"), "ok");
-          $("me-meta").innerHTML = "归属地：<b>" + esc(d.loc || "-") + "</b>　ASN：<b>-</b>　延迟：<b>-</b>";
-          loadSummary(d.ip);
-        })
-        .catch(function () {
-          $("me-ip").textContent = "检测失败";
-          setBadge("me-badge", "不可达", "bad");
-          $("summary-text").textContent = "主出口检测失败，请检查网络后刷新。";
-        });
-    });
-}
-function probeCard(ipId, metaId, badgeId, url, pick, failText) {
-  var start = performance.now();
-  fetchTimeout(url, 8000)
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (t) {
-      var ip = pick(t);
-      if (!ip) throw new Error("no ip");
-      var ms = Math.round(performance.now() - start);
-      $(ipId).textContent = ip;
-      setBadge(badgeId, ms + "ms", "ok");
-      enrichMeta(ip, metaId, "延迟：<b>" + ms + "ms</b>").catch(function () {
-        $(metaId).innerHTML = "延迟：<b>" + ms + "ms</b>　归属地查询失败";
-      });
-    })
-    .catch(function () {
-      $(ipId).textContent = "不可达";
-      setBadge(badgeId, "失败", "bad");
-      $(metaId).textContent = failText;
-    });
-}
-function loadProbes() {
-  /* 国内直连探针：国内 IP 查询接口（分流规则下通常走直连） */
-  probeCard("cn-ip", "cn-meta", "cn-badge", "https://myip.ipip.net",
-    function (t) { var m = t.match(/\d{1,3}(?:\.\d{1,3}){3}/); return m && m[0]; },
-    "国内探针无响应（可能被代理接管或接口跨域被拦）");
-  /* 海外 IPv4 探针 */
-  probeCard("ov-ip", "ov-meta", "ov-badge", "https://api.ipify.org?format=json",
-    function (t) { try { return JSON.parse(t).ip; } catch (e) { return null; } },
-    "海外探针无响应");
-  /* IPv6 双栈探针 */
-  probeCard("v6-ip", "v6-meta", "v6-badge", "https://api6.ipify.org?format=json",
-    function (t) { try { return JSON.parse(t).ip; } catch (e) { return null; } },
-    "未检测到 IPv6 出口（无 v6 或已被代理接管）");
-}
-function loadSummary(ip) {
-  if (!ip) return;
-  fetchTimeout("/api/intel?target=" + encodeURIComponent(ip), 10000)
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (!d.ok) throw new Error("intel");
-      $("summary-text").innerHTML =
-        "主出口 <b>" + esc(d.ip) + "</b> · " + esc([d.country, d.region, d.city].filter(Boolean).join(" · ")) +
-        " · " + esc(d.asn || "") + " " + esc(d.isp || "") +
-        " · 类型 <b>" + esc(d.type || "-") + "</b>" +
-        ((d.flags || []).length ? "（" + esc(d.flags.join(" / ")) + "）" : "") +
-        (d.risk ? "<br><span class='warn'>风险提示：" + esc(d.risk) + "</span>" : "<br><span class='ok'>未见明显代理 / 机房标记。</span>");
-    })
-    .catch(function () { $("summary-text").textContent = "主出口属性查询失败，可进入 IP 体检报告手动查询。"; });
-}
-
-/* ---------- 36 站分流透视 ---------- */
-var SITES = [
-  ["chatgpt.com", "ChatGPT"], ["claude.ai", "Claude"], ["discord.com", "Discord"],
-  ["notion.so", "Notion"], ["gitlab.com", "GitLab"], ["www.cloudflare.com", "Cloudflare"],
-  ["medium.com", "Medium"], ["www.canva.com", "Canva"], ["zoom.us", "Zoom"],
-  ["www.shopify.com", "Shopify"], ["openai.com", "OpenAI"], ["platform.openai.com", "OpenAI API"],
-  ["api.openai.com", "OpenAI API 域名"], ["docs.anthropic.com", "Anthropic 文档"],
-  ["www.figma.com", "Figma"], ["trello.com", "Trello"], ["asana.com", "Asana"],
-  ["www.atlassian.com", "Atlassian"], ["bitbucket.org", "Bitbucket"], ["codepen.io", "CodePen"],
-  ["www.digitalocean.com", "DigitalOcean"], ["www.linode.com", "Linode"],
-  ["www.vultr.com", "Vultr"], ["heroku.com", "Heroku"], ["www.netlify.com", "Netlify"],
-  ["vercel.com", "Vercel"], ["www.npmjs.com", "npm"], ["pypi.org", "PyPI"],
-  ["hub.docker.com", "Docker Hub"], ["www.patreon.com", "Patreon"], ["substack.com", "Substack"],
-  ["www.grammarly.com", "Grammarly"], ["miro.com", "Miro"], ["airtable.com", "Airtable"],
-  ["www.webflow.com", "Webflow"], ["framer.com", "Framer"]
-];
-function renderDedupe() {
-  var map = {};
-  Object.keys(splitResults).forEach(function (k) {
-    var r = splitResults[k];
-    if (!map[r.ip]) map[r.ip] = { count: 0, loc: r.loc };
-    map[r.ip].count++;
-  });
-  var ips = Object.keys(map).sort(function (a, b) { return map[b].count - map[a].count; });
-  if (!ips.length) {
-    $("dedupe").innerHTML = '<span class="muted">暂无成功采集的出口 IP</span>';
-    return;
-  }
-  $("dedupe").innerHTML = ips.map(function (ip) {
-    return '<a class="ip-chip" href="#/ip" data-ip="' + esc(ip) + '">' + esc(ip) +
-      '<span class="loc">' + esc(map[ip].loc || "") + '</span><span class="cnt">' + map[ip].count + " 站</span></a>";
-  }).join("");
-  $("dedupe").querySelectorAll(".ip-chip").forEach(function (a) {
-    a.addEventListener("click", function () { $("intel-input").value = a.dataset.ip; setTimeout(runIntel, 60); });
-  });
-}
-function runSplit() {
-  splitResults = {};
-  $("dedupe").innerHTML = '<span class="muted">正在聚合各网站真实出口 IP…</span>';
-  $("split-body").innerHTML = SITES.map(function (s, i) {
-    return '<tr id="site-' + i + '"><td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) +
-      '</span></td><td class="muted">检测中…</td><td class="dim">-</td><td class="dim">-</td></tr>';
-  }).join("");
-  var done = 0, okCount = 0;
-  $("split-progress").textContent = "0/" + SITES.length;
-  $("statusline").innerHTML = "正在检测分流状态… <b>0/" + SITES.length + "</b>";
-  $("btn-split").disabled = true;
-  SITES.forEach(function (s, i) {
-    var start = performance.now();
-    fetchTimeout("https://" + s[0] + "/cdn-cgi/trace", 8000)
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (t) {
-        var d = parseTrace(t);
-        if (!d.ip) throw new Error("no ip");
-        okCount++;
-        var ms = Math.round(performance.now() - start);
-        splitResults[s[0]] = { ip: d.ip, loc: d.loc || "" };
-        var same = myIp && d.ip === myIp;
-        $("site-" + i).innerHTML =
-          '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
-          '<td class="mono">' + esc(d.ip) + (myIp ? (same ? '<span class="same-tag">同本站</span>' : '<span class="diff-tag">异出口</span>') : "") + "</td>" +
-          '<td class="mono">' + esc(d.colo || "-") + ' <span class="dim">/ ' + ms + "ms</span></td>" +
-          "<td>" + esc(d.loc || "-") + "</td>";
-        renderDedupe();
-      })
-      .catch(function () {
-        $("site-" + i).innerHTML =
-          '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
-          '<td class="bad">不可达 / 跨域被拦</td><td class="dim">-</td><td class="dim">-</td>';
-      })
-      .finally(function () {
-        done++;
-        $("split-progress").textContent = done + "/" + SITES.length;
-        if (done === SITES.length) {
-          $("btn-split").disabled = false;
-          var uniq = {};
-          Object.keys(splitResults).forEach(function (k) { uniq[splitResults[k].ip] = true; });
-          $("statusline").innerHTML = "分流检测完成 · 成功 <b>" + okCount + "/" + SITES.length +
-            "</b> 站 · 去重出口 <b>" + Object.keys(uniq).length + "</b> 个 IP";
-          renderDedupe();
-        } else {
-          $("statusline").innerHTML = "正在检测分流状态… <b>" + done + "/" + SITES.length + "</b>";
-        }
-      });
-  });
-}
-
-/* ---------- IP 体检 ---------- */
-function runIntel() {
-  var target = $("intel-input").value.trim();
-  var box = $("intel-result");
-  box.innerHTML = '<span class="muted">查询中…</span>';
-  fetchTimeout("/api/intel" + (target ? "?target=" + encodeURIComponent(target) : ""), 12000)
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (!d.ok) { box.innerHTML = '<span class="bad">' + esc(d.error || "查询失败") + "</span>"; return; }
-      var tags = (d.flags || []).map(function (f) { return '<span class="tag">' + esc(f) + "</span>"; }).join("");
-      box.innerHTML =
-        '<div style="margin-bottom:14px"><span class="big">' + esc(d.ip) + "</span> " + tags + "</div>" +
-        '<div class="grid">' +
-        kv("归属地", [d.country, d.region, d.city].filter(Boolean).join(" · ")) +
-        kv("ASN", d.asn) + kv("运营商", d.isp) + kv("组织", d.org) +
-        kv("类型", d.type) + kv("时区", d.timezone) +
-        "</div>" +
-        (d.risk ? '<p class="warn" style="font-size:13.5px">风险提示：' + esc(d.risk) + "</p>" : "");
-    })
-    .catch(function () { box.innerHTML = '<span class="bad">请求失败，后端未部署或网络异常</span>'; });
-}
-
-/* ---------- WebRTC 泄漏 ---------- */
-function runWebrtc() {
-  var box = $("webrtc-result");
-  box.innerHTML = '<span class="muted">收集 candidate 中…</span>';
-  var found = {}, pc;
-  try {
-    pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-  } catch (e) {
-    box.innerHTML = '<span class="bad">浏览器不支持 WebRTC</span>';
-    return;
-  }
-  pc.createDataChannel("x");
-  pc.onicecandidate = function (e) {
-    if (!e.candidate) return finish();
-    var m = e.candidate.candidate.match(/(\d{1,3}(?:\.\d{1,3}){3}|[0-9a-fA-F:]{2,}:[0-9a-fA-F:]+)/g);
-    if (m) m.forEach(function (ip) { found[ip] = true; });
-  };
-  pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {});
-  var finished = false;
-  function finish() {
-    if (finished) return;
-    finished = true;
-    try { pc.close(); } catch (e) {}
-    var ips = Object.keys(found);
-    if (!ips.length) {
-      box.innerHTML = '<span class="ok">未收集到 IP（WebRTC 已被浏览器/扩展拦截或 mDNS 隐藏）</span>';
-      return;
-    }
-    box.innerHTML = ips.map(function (ip) {
-      var priv = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|::1)/.test(ip);
-      var leak = !priv && myIp && ip !== myIp;
-      return '<div class="kv" style="margin-bottom:10px"><div class="v ' + (leak ? "bad" : "ok") + '">' +
-        esc(ip) + '</div><div class="k">' +
-        (priv ? "内网地址" : leak ? "公网 IP 与出口不一致，可能泄漏真实 IP" : "与出口一致 / 公网地址") +
-        "</div></div>";
-    }).join("");
-  }
-  setTimeout(finish, 4000);
-}
-
-/* ---------- 浏览器指纹 ---------- */
-function canvasHash() {
-  try {
-    var c = document.createElement("canvas"); c.width = 240; c.height = 60;
-    var x = c.getContext("2d"); x.fillStyle = "#f60"; x.fillRect(10, 10, 100, 30);
-    x.font = "16px Arial"; x.fillStyle = "#069"; x.fillText("Doraemon IP Test", 12, 50);
-    var str = c.toDataURL(), h = 0;
-    for (var i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
-    return ("0000000" + (h >>> 0).toString(16)).slice(-8);
-  } catch (e) { return "不可用"; }
-}
-function renderWhoami() {
-  var n = navigator, s = screen;
-  $("whoami-grid").innerHTML =
-    kv("User Agent", n.userAgent) + kv("语言", n.language) + kv("平台", n.platform) +
-    kv("时区", Intl.DateTimeFormat().resolvedOptions().timeZone) +
-    kv("屏幕", s.width + "×" + s.height + " @" + window.devicePixelRatio + "x") +
-    kv("CPU 核心", n.hardwareConcurrency) + kv("内存(GB)", n.deviceMemory || "未知") +
-    kv("触控点", n.maxTouchPoints) + kv("Canvas 哈希", canvasHash()) +
-    kv("Cookie 启用", n.cookieEnabled ? "是" : "否") + kv("Do Not Track", n.doNotTrack || "未设置");
-}
-
-/* ---------- DoH 测试 ---------- */
-function runDoh() {
-  var box = $("doh-result");
-  box.innerHTML = '<span class="muted">查询中…</span>';
-  var start = performance.now();
-  fetch("https://cloudflare-dns.com/dns-query?name=example.com&type=A", { headers: { accept: "application/dns-json" } })
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      var ans = (d.Answer || []).map(function (a) { return a.data; }).join(", ");
-      box.innerHTML = '<span class="ok">DoH 通道可用</span> <span class="muted">' + Math.round(performance.now() - start) + "ms，example.com → " + esc(ans || "无记录") + "</span>";
-    })
-    .catch(function () { box.innerHTML = '<span class="bad">DoH 查询失败，可能被网络/代理拦截</span>'; });
-}
-
-$("btn-split").addEventListener("click", runSplit);
-$("btn-intel").addEventListener("click", runIntel);
-$("intel-input").addEventListener("keydown", function (e) { if (e.key === "Enter") runIntel(); });
-$("btn-webrtc").addEventListener("click", runWebrtc);
-$("btn-doh").addEventListener("click", runDoh);
-/* ---------- 60 站连通测试 ---------- */
-var LINK_SITES = SITES.concat([
-  ["www.google.com", "Google"], ["www.youtube.com", "YouTube"], ["github.com", "GitHub"],
-  ["x.com", "X"], ["www.facebook.com", "Facebook"], ["www.instagram.com", "Instagram"],
-  ["web.telegram.org", "Telegram"], ["web.whatsapp.com", "WhatsApp"], ["www.netflix.com", "Netflix"],
-  ["open.spotify.com", "Spotify"], ["www.apple.com", "Apple"], ["www.microsoft.com", "Microsoft"],
-  ["www.amazon.com", "Amazon"], ["en.wikipedia.org", "Wikipedia"], ["www.reddit.com", "Reddit"],
-  ["www.twitch.tv", "Twitch"], ["www.linkedin.com", "LinkedIn"], ["www.pinterest.com", "Pinterest"],
-  ["www.dropbox.com", "Dropbox"], ["slack.com", "Slack"], ["www.tiktok.com", "TikTok"],
-  ["www.bing.com", "Bing"], ["duckduckgo.com", "DuckDuckGo"], ["stackoverflow.com", "Stack Overflow"]
-]);
-function linkRow(i, s, state, ms, note) {
-  var pill = state === "ok" ? '<span class="pill ok">可达</span>'
-    : state === "bad" ? '<span class="pill bad">不可达</span>' : '<span class="pill wait">检测中</span>';
-  var pct = ms == null ? 0 : Math.min(100, Math.round(ms / 30));
-  var cls = ms == null ? "" : ms > 2000 ? "vslow" : ms > 800 ? "slow" : "";
-  $("link-" + i).innerHTML =
-    '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
-    "<td>" + pill + '</td><td class="mono">' + (ms == null ? "-" : ms + "ms") + "</td>" +
-    '<td><div class="lat-bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div></td>' +
-    '<td class="muted">' + esc(note || "") + "</td>";
-}
-var linkRunning = false;
-function runLink() {
-  if (linkRunning) return;
-  linkRunning = true;
-  $("btn-link").disabled = true;
-  $("link-body").innerHTML = LINK_SITES.map(function (s, i) { return '<tr id="link-' + i + '"></tr>'; }).join("");
-  LINK_SITES.forEach(function (s, i) { linkRow(i, s, "wait", null, ""); });
-  var done = 0, ok = 0, times = [], fastest = null, idx = 0;
-  $("link-progress").textContent = "0/" + LINK_SITES.length;
-  $("link-status").textContent = "检测中…";
-  function worker() {
-    if (idx >= LINK_SITES.length) return Promise.resolve();
-    var i = idx++, s = LINK_SITES[i], start = performance.now();
-    return fetchTimeout("https://" + s[0] + "/favicon.ico", 8000, { mode: "no-cors" })
-      .then(function () {
-        var ms = Math.round(performance.now() - start);
-        ok++; times.push(ms);
-        if (!fastest || ms < fastest.ms) fastest = { name: s[1], ms: ms };
-        linkRow(i, s, "ok", ms, "连接成功");
-      })
-      .catch(function () { linkRow(i, s, "bad", null, "超时 / 连接失败"); })
-      .finally(function () {
-        done++;
-        $("link-progress").textContent = done + "/" + LINK_SITES.length;
-        $("link-ok").textContent = ok;
-        $("link-fail").textContent = done - ok;
-        $("link-avg").textContent = times.length ? Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length) : "-";
-        $("link-fast").textContent = fastest ? fastest.name : "-";
-        if (done === LINK_SITES.length) {
-          linkRunning = false;
-          $("btn-link").disabled = false;
-          $("link-status").textContent = "完成 · 可达 " + ok + "/" + LINK_SITES.length;
-        }
-        return worker();
-      });
-  }
-  var pool = [];
-  for (var w = 0; w < 10; w++) pool.push(worker());
-  return Promise.all(pool);
-}
-
-/* ---------- AI 信任评分 ---------- */
-var AI_SITES = [
-  ["chatgpt.com", "ChatGPT"], ["claude.ai", "Claude"], ["openai.com", "OpenAI"],
-  ["docs.anthropic.com", "Anthropic 文档"], ["platform.openai.com", "OpenAI Platform"],
-  ["api.openai.com", "OpenAI API"]
-];
-/* 常见出口国家 → 期望时区前缀 / 语言（粗粒度一致性参考） */
-var LOCALE = {
-  US: [["America/"], ["en"]], SG: [["Asia/Singapore"], ["en", "zh"]],
-  JP: [["Asia/Tokyo"], ["ja", "en"]], HK: [["Asia/Hong_Kong"], ["zh", "en"]],
-  TW: [["Asia/Taipei"], ["zh"]], GB: [["Europe/London"], ["en"]],
-  DE: [["Europe/Berlin"], ["de", "en"]], FR: [["Europe/Paris"], ["fr", "en"]],
-  KR: [["Asia/Seoul"], ["ko", "en"]], AU: [["Australia/"], ["en"]],
-  CA: [["America/"], ["en", "fr"]], NL: [["Europe/Amsterdam"], ["nl", "en"]],
-  CN: [["Asia/Shanghai"], ["zh"]]
-};
-var AI_UNSUPPORTED = { CN: 1, HK: 1, RU: 1, BY: 1, IR: 1, KP: 1, CU: 1, SY: 1 };
-var aiRunning = false;
-function aiCheck(ic, title, desc, pts) {
-  var icon = ic === "ok" ? "✓" : ic === "bad" ? "✕" : "!";
-  return '<div class="check-row"><span class="ic ' + ic + '">' + icon + '</span><div><div class="t">' +
-    esc(title) + '</div><div class="d">' + esc(desc) + '</div></div><span class="pts ' +
-    (pts < 0 ? "bad" : "ok") + '">' + (pts > 0 ? "+" : "") + pts + "</span></div>";
-}
-function runAi() {
-  if (aiRunning) return;
-  aiRunning = true;
-  $("btn-ai").disabled = true;
-  $("ai-progress").textContent = "检测中…";
-  $("ai-score").textContent = "-";
-  $("ai-ring").style.setProperty("--p", 0);
-  $("ai-grade").textContent = "检测中…";
-  $("ai-checks").innerHTML = "<p>正在采集 AI 站点出口与环境信息…</p>";
-  $("ai-body").innerHTML = AI_SITES.map(function (s, i) {
-    return '<tr id="ai-' + i + '"><td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' +
-      esc(s[0]) + '</span></td><td class="muted">检测中…</td><td class="dim">-</td><td class="dim">-</td></tr>';
-  }).join("");
-  var results = {};
-  var jobs = AI_SITES.map(function (s, i) {
-    var start = performance.now();
-    return fetchTimeout("https://" + s[0] + "/cdn-cgi/trace", 8000)
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (t) {
-        var d = parseTrace(t);
-        if (!d.ip) throw new Error("no ip");
-        var ms = Math.round(performance.now() - start);
-        results[s[0]] = { ip: d.ip, colo: d.colo || "-", loc: d.loc || "", ms: ms };
-        $("ai-" + i).innerHTML =
-          '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
-          '<td class="mono">' + esc(d.ip) + '</td><td class="mono">' + esc(d.colo || "-") +
-          ' <span class="dim">/ ' + ms + 'ms</span></td><td>' + esc(d.loc || "-") + "</td>";
-      })
-      .catch(function () {
-        $("ai-" + i).innerHTML =
-          '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
-          '<td class="bad">不可达 / 跨域被拦</td><td class="dim">-</td><td class="dim">-</td>';
-      });
-  });
-  Promise.all(jobs).then(function () {
-    var main = results["chatgpt.com"] || results["claude.ai"] || results[Object.keys(results)[0]];
-    if (!main) {
-      $("ai-grade").textContent = "无法评分";
-      $("ai-exit").textContent = "AI 站点出口全部采集失败，请检查代理后重试。";
-      $("ai-checks").innerHTML = aiCheck("bad", "AI 站点不可达", "ChatGPT / Claude 等站点 trace 均无响应", -100);
-      $("ai-progress").textContent = "失败";
-      aiRunning = false; $("btn-ai").disabled = false;
-      return;
-    }
-    return fetchTimeout("/api/intel?target=" + encodeURIComponent(main.ip), 10000)
-      .then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false }; })
-      .then(function (intel) {
-        var score = 100, rows = [];
-        var reachable = Object.keys(results).length;
-        if (reachable < AI_SITES.length) {
-          var d1 = -(AI_SITES.length - reachable) * 4;
-          score += d1;
-          rows.push(aiCheck("warn", "AI 站点连通性", reachable + "/" + AI_SITES.length + " 个站点可达", d1));
-        } else {
-          rows.push(aiCheck("ok", "AI 站点连通性", AI_SITES.length + " 个站点全部可达", 0));
-        }
-        var ips = {};
-        Object.keys(results).forEach(function (k) { ips[results[k].ip] = true; });
-        if (Object.keys(ips).length > 1) {
-          score -= 8;
-          rows.push(aiCheck("warn", "出口一致性", "AI 站点出现 " + Object.keys(ips).length + " 个不同出口 IP，分流可能不稳定", -8));
-        } else {
-          rows.push(aiCheck("ok", "出口一致性", "所有 AI 站点同一出口 " + main.ip, 0));
-        }
-        if (AI_UNSUPPORTED[main.loc]) {
-          score -= 35;
-          rows.push(aiCheck("bad", "地区支持", "出口地区 " + main.loc + " 不在 ChatGPT / Claude 官方支持范围", -35));
-        } else {
-          rows.push(aiCheck("ok", "地区支持", "出口地区 " + (main.loc || "-") + " 为支持地区", 0));
-        }
-        if (intel.ok) {
-          var flags = intel.flags || [];
-          if (/机房/.test(intel.type || "") || flags.indexOf("机房 IP") >= 0) {
-            score -= 18;
-            rows.push(aiCheck("warn", "IP 类型", "机房 IP（" + (intel.asn || "") + " " + (intel.isp || "") + "），AI 站点风控更敏感", -18));
-          } else if (flags.indexOf("代理/VPN") >= 0) {
-            score -= 25;
-            rows.push(aiCheck("bad", "IP 类型", "被标记为代理 / VPN（" + (intel.asn || "") + "）", -25));
-          } else {
-            rows.push(aiCheck("ok", "IP 类型", (intel.type || "住宅/普通宽带") + "（" + (intel.asn || "") + " " + (intel.isp || "") + "）", 0));
-          }
-          if (intel.risk && !/机房/.test(intel.type || "")) {
-            score -= 6;
-            rows.push(aiCheck("warn", "风险标记", intel.risk, -6));
-          }
-        } else {
-          score -= 5;
-          rows.push(aiCheck("warn", "IP 属性", "出口属性查询失败，无法判断机房 / 住宅", -5));
-        }
-        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-        var lang = (navigator.language || "").toLowerCase();
-        var expect = LOCALE[main.loc];
-        if (expect) {
-          var tzOk = expect[0].some(function (p) { return tz.indexOf(p) === 0; });
-          if (tzOk) rows.push(aiCheck("ok", "时区一致性", "浏览器时区 " + tz + " 与出口地区 " + main.loc + " 匹配", 0));
-          else { score -= 12; rows.push(aiCheck("warn", "时区一致性", "浏览器时区 " + tz + " 与出口地区 " + main.loc + " 不匹配", -12)); }
-          var langOk = expect[1].some(function (p) { return lang.indexOf(p) === 0; });
-          if (langOk) rows.push(aiCheck("ok", "语言一致性", "浏览器语言 " + navigator.language + " 与出口地区匹配", 0));
-          else { score -= 6; rows.push(aiCheck("warn", "语言一致性", "浏览器语言 " + navigator.language + " 与出口地区 " + main.loc + " 常见语言不匹配", -6)); }
-        } else {
-          rows.push(aiCheck("warn", "时区 / 语言", "出口地区 " + (main.loc || "-") + " 无对照表，浏览器时区 " + tz + "，语言 " + navigator.language, 0));
-        }
-        rows.push(aiCheck("ok", "浏览器指纹", "Canvas 哈希 " + canvasHash() + "，UA 与屏幕信息见指纹页", 0));
-        score = Math.max(0, Math.min(100, score));
-        var grade = score >= 90 ? "极度纯净" : score >= 75 ? "良好" : score >= 60 ? "一般" : score >= 40 ? "风险较高" : "高风险";
-        var color = score >= 75 ? "var(--green)" : score >= 60 ? "var(--yellow)" : "var(--red)";
-        $("ai-score").textContent = score;
-        $("ai-ring").style.setProperty("--p", score);
-        $("ai-ring").style.background = "conic-gradient(" + color + " calc(var(--p)*1%), var(--line) 0)";
-        $("ai-grade").textContent = grade;
-        $("ai-exit").innerHTML = "AI 出口 <b>" + esc(main.ip) + "</b> · " + esc(main.loc || "-") +
-          (intel.ok ? " · " + esc([intel.country, intel.city].filter(Boolean).join(" · ")) + " · " + esc(intel.type || "") : "");
-        $("ai-checks").innerHTML = rows.join("");
-        $("ai-progress").textContent = score + " 分";
-        aiRunning = false; $("btn-ai").disabled = false;
-      });
-  });
-}
-$("btn-link").addEventListener("click", runLink);
-$("btn-ai").addEventListener("click", runAi);
-
-/* ---------- Hash 路由 ---------- */
-var splitStarted = false, linkStarted = false, aiStarted = false;
-function route() {
-  var r = (location.hash || "#/").replace(/^#\/?/, "");
-  document.querySelectorAll(".page").forEach(function (p) { p.classList.toggle("on", p.dataset.page === r); });
-  document.querySelectorAll("#nav a").forEach(function (a) { a.classList.toggle("active", a.dataset.route === r); });
-  if (r === "" && !splitStarted) { splitStarted = true; runSplit(); }
-  if (r === "whoami") renderWhoami();
-  if (r === "link" && !linkStarted) { linkStarted = true; runLink(); }
-  if (r === "ai" && !aiStarted) { aiStarted = true; runAi(); }
-  if (r === "ip" && $("intel-input").value.trim() && !$("intel-result").innerHTML) runIntel();
-}
-window.addEventListener("hashchange", route);
-loadMe();
-loadProbes();
-route();
-</script>
+    <script type="module" src="/js/main.js"></script>
 </body>
 </html>
