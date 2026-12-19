@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>小叮当 × IP Test — 独立分模块 IP 分流、云选区测速与深度体检</title>
-<meta name="description" content="ip.dingdang.de5.net 出口检测、36 站分流透视、IP 体检、泄漏检测">
+<meta name="description" content="ip.dingdang.de5.net 出口检测、36 站分流透视、60 站连通测试、AI 信任评分、IP 体检、泄漏检测">
 <style>
 :root{--bg:#070b14;--bg2:#0b1120;--panel:#0e1626;--card:#111c30;--card2:#0d1729;--line:#1e2c47;--line2:#2a3d63;--text:#eaf0ff;--muted:#8fa1bf;--dim:#64769a;--accent:#5b9dff;--accent2:#7c5cff;--green:#2fd68f;--red:#ff6b81;--yellow:#ffc94d;--cyan:#38d6e8}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:radial-gradient(900px 420px at 50% -120px,rgba(91,157,255,.20),transparent 65%),radial-gradient(700px 380px at 90% 0,rgba(124,92,255,.13),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 320px);min-height:100vh}
 a{color:var(--accent);text-decoration:none}
-.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 18px}
 /* 顶部 */
 header{padding:34px 0 6px;text-align:center}
 .logo{display:inline-flex;align-items:center;gap:12px}
@@ -34,7 +34,7 @@ main{padding:18px 0 30px;display:grid;gap:18px}
 .statusline b{color:var(--cyan);font-weight:600}
 /* 四张出口卡片 */
 .exit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.exit-card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;overflow:hidden;min-height:168px}
+.exit-card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:18px;position:relative;overflow:hidden;min-height:168px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
 .exit-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 .exit-card.cn::before{background:linear-gradient(90deg,#ff6b81,#ffc94d)}
 .exit-card.ov::before{background:linear-gradient(90deg,var(--green),var(--cyan))}
@@ -50,7 +50,7 @@ main{padding:18px 0 30px;display:grid;gap:18px}
 .exit-card .meta b{color:var(--text);font-weight:600}
 .exit-card .wait{color:var(--dim);font-size:13px;margin-top:14px}
 /* 通用面板 */
-section{background:linear-gradient(180deg,var(--panel),var(--card2));border:1px solid var(--line);border-radius:16px;padding:20px}
+section{background:linear-gradient(180deg,var(--panel),var(--card2));border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
 section h2{margin:0 0 6px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 section .desc{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.7}
 .progress{margin-left:auto;font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums;border:1px solid var(--line2);padding:2px 12px;border-radius:99px}
@@ -103,7 +103,36 @@ input:focus{border-color:var(--accent)}
 p{line-height:1.8;font-size:14px;color:var(--muted)}
 code{background:var(--card);padding:1px 7px;border-radius:6px;color:var(--cyan)}
 footer{color:var(--dim);font-size:12.5px;text-align:center;padding:8px 18px 34px;line-height:2}
-@media(max-width:960px){.exit-grid{grid-template-columns:repeat(2,1fr)}}
+/* 连通测试 / AI 评分 */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.stat{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.stat .num{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat .lbl{color:var(--muted);font-size:12px;margin-top:4px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11.5px;border:1px solid var(--line2);white-space:nowrap}
+.pill.ok{color:var(--green);border-color:rgba(47,214,143,.45);background:rgba(47,214,143,.08)}
+.pill.bad{color:var(--red);border-color:rgba(255,107,129,.45);background:rgba(255,107,129,.08)}
+.pill.wait{color:var(--yellow);border-color:rgba(255,201,77,.4)}
+.lat-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;min-width:90px}
+.lat-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--cyan))}
+.lat-bar i.slow{background:linear-gradient(90deg,var(--yellow),#ff9f43)}
+.lat-bar i.vslow{background:linear-gradient(90deg,#ff9f43,var(--red))}
+.ai-grid{display:grid;grid-template-columns:300px 1fr;gap:14px}
+.score-card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:24px 18px;text-align:center}
+.score-ring{width:168px;height:168px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--green) calc(var(--p,0)*1%),var(--line) 0);position:relative}
+.score-ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--card2)}
+.score-ring .score-num{position:relative;font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.score-ring .score-lbl{position:relative;color:var(--muted);font-size:12px;margin-top:6px}
+.score-grade{font-size:17px;font-weight:700}
+.check-row{display:flex;align-items:flex-start;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.check-row:last-child{border-bottom:0}
+.check-row .ic{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;border:1px solid var(--line2)}
+.check-row .ic.ok{color:var(--green);border-color:rgba(47,214,143,.5)}
+.check-row .ic.bad{color:var(--red);border-color:rgba(255,107,129,.5)}
+.check-row .ic.warn{color:var(--yellow);border-color:rgba(255,201,77,.5)}
+.check-row .t{font-weight:600;font-size:14px}
+.check-row .d{color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:2px;word-break:break-all}
+.check-row .pts{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;padding-left:10px}
+@media(max-width:960px){.exit-grid{grid-template-columns:repeat(2,1fr)}.stat-grid{grid-template-columns:repeat(2,1fr)}.ai-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.entry-grid{grid-template-columns:1fr}h1{font-size:25px}}
 @media(max-width:560px){.exit-grid{grid-template-columns:1fr}input{min-width:0;flex:1}section{padding:16px}.exit-card{min-height:0}}
 </style>
@@ -115,6 +144,7 @@ footer{color:var(--dim);font-size:12.5px;text-align:center;padding:8px 18px 34px
   <div class="tagline">独立分模块 IP 分流、云选区测速与深度体检 · ip.dingdang.de5.net</div>
   <nav id="nav">
     <a href="#/" data-route="">首页</a><a href="#/ip" data-route="ip">IP 体检</a>
+    <a href="#/link" data-route="link">60 站连通</a><a href="#/ai" data-route="ai">AI 信任评分</a>
     <a href="#/leak" data-route="leak">泄漏检测</a><a href="#/whoami" data-route="whoami">浏览器指纹</a>
     <a href="#/tools" data-route="tools">工具</a>
   </nav>
@@ -156,8 +186,8 @@ footer{color:var(--dim);font-size:12.5px;text-align:center;padding:8px 18px 34px
 
   <div class="entry-grid">
     <a class="entry" href="#/ip">进入 IP 体检报告 →</a>
-    <a class="entry alt" href="#/" id="entry-split">进入 36 站连通测试 →</a>
-    <a class="entry alt2" href="#/whoami">AI 信任评分检测 →</a>
+    <a class="entry alt" href="#/link">进入 60 站连通测试 →</a>
+    <a class="entry alt2" href="#/ai">AI 信任评分检测 →</a>
   </div>
 
   <section>
@@ -207,6 +237,54 @@ footer{color:var(--dim);font-size:12.5px;text-align:center;padding:8px 18px 34px
   </section>
 </div>
 
+<div class="page" data-page="link">
+  <section>
+    <h2>60 站连通测试 <span class="progress" id="link-progress">0/60</span></h2>
+    <p class="desc">从你的浏览器直连 60 个常见站点，测可达性与耗时。跨域不透明响应也计为可达；超时 / 连接失败计为不可达。</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="num ok" id="link-ok">-</div><div class="lbl">可达</div></div>
+      <div class="stat"><div class="num bad" id="link-fail">-</div><div class="lbl">不可达</div></div>
+      <div class="stat"><div class="num" id="link-avg">-</div><div class="lbl">平均耗时 ms</div></div>
+      <div class="stat"><div class="num" id="link-fast">-</div><div class="lbl">最快站点</div></div>
+    </div>
+    <div class="row" style="margin-bottom:14px"><button id="btn-link">重新测试</button><span class="muted" style="font-size:12.5px" id="link-status">进入本页自动开始</span></div>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>目标网站</th><th>状态</th><th>耗时</th><th style="min-width:130px">延迟条</th><th>说明</th></tr></thead>
+      <tbody id="link-body"></tbody>
+    </table>
+    </div>
+  </section>
+</div>
+
+<div class="page" data-page="ai">
+  <section>
+    <h2>AI 信任评分检测 <span class="progress" id="ai-progress">待检测</span></h2>
+    <p class="desc">以 ChatGPT / Claude 等 AI 站点的真实出口为准，综合出口类型、地区支持、时区与语言一致性、浏览器指纹打分。分数为环境参考，不代表账号风控结论。</p>
+    <div class="row" style="margin-bottom:14px"><button id="btn-ai">重新检测</button></div>
+    <div class="ai-grid">
+      <div class="score-card">
+        <div class="score-ring" id="ai-ring" style="--p:0"><div><div class="score-num" id="ai-score">-</div><div class="score-lbl">信任评分 / 100</div></div></div>
+        <div class="score-grade" id="ai-grade">检测中…</div>
+        <p style="font-size:12.5px" id="ai-exit">正在采集 AI 站点出口…</p>
+      </div>
+      <section style="padding:8px 20px">
+        <div id="ai-checks"><p>正在检测…</p></div>
+      </section>
+    </div>
+  </section>
+  <section>
+    <h2>AI 站点出口明细</h2>
+    <p class="desc">通过各站 /cdn-cgi/trace 采集真实出口 IP、CF 节点与归属地。</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>AI 站点</th><th>真实出口 IP</th><th>CF 节点 / 耗时</th><th>归属地</th></tr></thead>
+      <tbody id="ai-body"></tbody>
+    </table>
+    </div>
+  </section>
+</div>
+
 <div class="page" data-page="whoami">
   <section>
     <h2>浏览器指纹 / AI 信任参考</h2>
@@ -221,6 +299,8 @@ footer{color:var(--dim);font-size:12.5px;text-align:center;padding:8px 18px 34px
     <h2>工具入口</h2>
     <div class="grid" style="margin-top:14px">
       <a class="tool" href="#/ip"><b>IP 体检</b><span>归属 / ASN / 机房住宅判断</span></a>
+      <a class="tool" href="#/link"><b>60 站连通</b><span>常见站点可达性与耗时</span></a>
+      <a class="tool" href="#/ai"><b>AI 信任评分</b><span>AI 出口与环境一致性</span></a>
       <a class="tool" href="#/leak"><b>泄漏检测</b><span>WebRTC + DNS 说明</span></a>
       <a class="tool" href="#/whoami"><b>浏览器指纹</b><span>UA / 屏幕 / Canvas 哈希</span></a>
       <a class="tool" href="/ip" target="_blank"><b>CLI /ip</b><span>curl 返回出口 IP</span></a>
@@ -554,18 +634,225 @@ $("btn-intel").addEventListener("click", runIntel);
 $("intel-input").addEventListener("keydown", function (e) { if (e.key === "Enter") runIntel(); });
 $("btn-webrtc").addEventListener("click", runWebrtc);
 $("btn-doh").addEventListener("click", runDoh);
-$("entry-split").addEventListener("click", function () {
-  setTimeout(function () { $("split-section").scrollIntoView({ behavior: "smooth" }); }, 60);
-});
+/* ---------- 60 站连通测试 ---------- */
+var LINK_SITES = SITES.concat([
+  ["www.google.com", "Google"], ["www.youtube.com", "YouTube"], ["github.com", "GitHub"],
+  ["x.com", "X"], ["www.facebook.com", "Facebook"], ["www.instagram.com", "Instagram"],
+  ["web.telegram.org", "Telegram"], ["web.whatsapp.com", "WhatsApp"], ["www.netflix.com", "Netflix"],
+  ["open.spotify.com", "Spotify"], ["www.apple.com", "Apple"], ["www.microsoft.com", "Microsoft"],
+  ["www.amazon.com", "Amazon"], ["en.wikipedia.org", "Wikipedia"], ["www.reddit.com", "Reddit"],
+  ["www.twitch.tv", "Twitch"], ["www.linkedin.com", "LinkedIn"], ["www.pinterest.com", "Pinterest"],
+  ["www.dropbox.com", "Dropbox"], ["slack.com", "Slack"], ["www.tiktok.com", "TikTok"],
+  ["www.bing.com", "Bing"], ["duckduckgo.com", "DuckDuckGo"], ["stackoverflow.com", "Stack Overflow"]
+]);
+function linkRow(i, s, state, ms, note) {
+  var pill = state === "ok" ? '<span class="pill ok">可达</span>'
+    : state === "bad" ? '<span class="pill bad">不可达</span>' : '<span class="pill wait">检测中</span>';
+  var pct = ms == null ? 0 : Math.min(100, Math.round(ms / 30));
+  var cls = ms == null ? "" : ms > 2000 ? "vslow" : ms > 800 ? "slow" : "";
+  $("link-" + i).innerHTML =
+    '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
+    "<td>" + pill + '</td><td class="mono">' + (ms == null ? "-" : ms + "ms") + "</td>" +
+    '<td><div class="lat-bar"><i class="' + cls + '" style="width:' + pct + '%"></i></div></td>' +
+    '<td class="muted">' + esc(note || "") + "</td>";
+}
+var linkRunning = false;
+function runLink() {
+  if (linkRunning) return;
+  linkRunning = true;
+  $("btn-link").disabled = true;
+  $("link-body").innerHTML = LINK_SITES.map(function (s, i) { return '<tr id="link-' + i + '"></tr>'; }).join("");
+  LINK_SITES.forEach(function (s, i) { linkRow(i, s, "wait", null, ""); });
+  var done = 0, ok = 0, times = [], fastest = null, idx = 0;
+  $("link-progress").textContent = "0/" + LINK_SITES.length;
+  $("link-status").textContent = "检测中…";
+  function worker() {
+    if (idx >= LINK_SITES.length) return Promise.resolve();
+    var i = idx++, s = LINK_SITES[i], start = performance.now();
+    return fetchTimeout("https://" + s[0] + "/favicon.ico", 8000, { mode: "no-cors" })
+      .then(function () {
+        var ms = Math.round(performance.now() - start);
+        ok++; times.push(ms);
+        if (!fastest || ms < fastest.ms) fastest = { name: s[1], ms: ms };
+        linkRow(i, s, "ok", ms, "连接成功");
+      })
+      .catch(function () { linkRow(i, s, "bad", null, "超时 / 连接失败"); })
+      .finally(function () {
+        done++;
+        $("link-progress").textContent = done + "/" + LINK_SITES.length;
+        $("link-ok").textContent = ok;
+        $("link-fail").textContent = done - ok;
+        $("link-avg").textContent = times.length ? Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length) : "-";
+        $("link-fast").textContent = fastest ? fastest.name : "-";
+        if (done === LINK_SITES.length) {
+          linkRunning = false;
+          $("btn-link").disabled = false;
+          $("link-status").textContent = "完成 · 可达 " + ok + "/" + LINK_SITES.length;
+        }
+        return worker();
+      });
+  }
+  var pool = [];
+  for (var w = 0; w < 10; w++) pool.push(worker());
+  return Promise.all(pool);
+}
+
+/* ---------- AI 信任评分 ---------- */
+var AI_SITES = [
+  ["chatgpt.com", "ChatGPT"], ["claude.ai", "Claude"], ["openai.com", "OpenAI"],
+  ["docs.anthropic.com", "Anthropic 文档"], ["platform.openai.com", "OpenAI Platform"],
+  ["api.openai.com", "OpenAI API"]
+];
+/* 常见出口国家 → 期望时区前缀 / 语言（粗粒度一致性参考） */
+var LOCALE = {
+  US: [["America/"], ["en"]], SG: [["Asia/Singapore"], ["en", "zh"]],
+  JP: [["Asia/Tokyo"], ["ja", "en"]], HK: [["Asia/Hong_Kong"], ["zh", "en"]],
+  TW: [["Asia/Taipei"], ["zh"]], GB: [["Europe/London"], ["en"]],
+  DE: [["Europe/Berlin"], ["de", "en"]], FR: [["Europe/Paris"], ["fr", "en"]],
+  KR: [["Asia/Seoul"], ["ko", "en"]], AU: [["Australia/"], ["en"]],
+  CA: [["America/"], ["en", "fr"]], NL: [["Europe/Amsterdam"], ["nl", "en"]],
+  CN: [["Asia/Shanghai"], ["zh"]]
+};
+var AI_UNSUPPORTED = { CN: 1, HK: 1, RU: 1, BY: 1, IR: 1, KP: 1, CU: 1, SY: 1 };
+var aiRunning = false;
+function aiCheck(ic, title, desc, pts) {
+  var icon = ic === "ok" ? "✓" : ic === "bad" ? "✕" : "!";
+  return '<div class="check-row"><span class="ic ' + ic + '">' + icon + '</span><div><div class="t">' +
+    esc(title) + '</div><div class="d">' + esc(desc) + '</div></div><span class="pts ' +
+    (pts < 0 ? "bad" : "ok") + '">' + (pts > 0 ? "+" : "") + pts + "</span></div>";
+}
+function runAi() {
+  if (aiRunning) return;
+  aiRunning = true;
+  $("btn-ai").disabled = true;
+  $("ai-progress").textContent = "检测中…";
+  $("ai-score").textContent = "-";
+  $("ai-ring").style.setProperty("--p", 0);
+  $("ai-grade").textContent = "检测中…";
+  $("ai-checks").innerHTML = "<p>正在采集 AI 站点出口与环境信息…</p>";
+  $("ai-body").innerHTML = AI_SITES.map(function (s, i) {
+    return '<tr id="ai-' + i + '"><td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' +
+      esc(s[0]) + '</span></td><td class="muted">检测中…</td><td class="dim">-</td><td class="dim">-</td></tr>';
+  }).join("");
+  var results = {};
+  var jobs = AI_SITES.map(function (s, i) {
+    var start = performance.now();
+    return fetchTimeout("https://" + s[0] + "/cdn-cgi/trace", 8000)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) {
+        var d = parseTrace(t);
+        if (!d.ip) throw new Error("no ip");
+        var ms = Math.round(performance.now() - start);
+        results[s[0]] = { ip: d.ip, colo: d.colo || "-", loc: d.loc || "", ms: ms };
+        $("ai-" + i).innerHTML =
+          '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
+          '<td class="mono">' + esc(d.ip) + '</td><td class="mono">' + esc(d.colo || "-") +
+          ' <span class="dim">/ ' + ms + 'ms</span></td><td>' + esc(d.loc || "-") + "</td>";
+      })
+      .catch(function () {
+        $("ai-" + i).innerHTML =
+          '<td><span class="site-name">' + esc(s[1]) + '</span><br><span class="site-host">' + esc(s[0]) + "</span></td>" +
+          '<td class="bad">不可达 / 跨域被拦</td><td class="dim">-</td><td class="dim">-</td>';
+      });
+  });
+  Promise.all(jobs).then(function () {
+    var main = results["chatgpt.com"] || results["claude.ai"] || results[Object.keys(results)[0]];
+    if (!main) {
+      $("ai-grade").textContent = "无法评分";
+      $("ai-exit").textContent = "AI 站点出口全部采集失败，请检查代理后重试。";
+      $("ai-checks").innerHTML = aiCheck("bad", "AI 站点不可达", "ChatGPT / Claude 等站点 trace 均无响应", -100);
+      $("ai-progress").textContent = "失败";
+      aiRunning = false; $("btn-ai").disabled = false;
+      return;
+    }
+    return fetchTimeout("/api/intel?target=" + encodeURIComponent(main.ip), 10000)
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false }; })
+      .then(function (intel) {
+        var score = 100, rows = [];
+        var reachable = Object.keys(results).length;
+        if (reachable < AI_SITES.length) {
+          var d1 = -(AI_SITES.length - reachable) * 4;
+          score += d1;
+          rows.push(aiCheck("warn", "AI 站点连通性", reachable + "/" + AI_SITES.length + " 个站点可达", d1));
+        } else {
+          rows.push(aiCheck("ok", "AI 站点连通性", AI_SITES.length + " 个站点全部可达", 0));
+        }
+        var ips = {};
+        Object.keys(results).forEach(function (k) { ips[results[k].ip] = true; });
+        if (Object.keys(ips).length > 1) {
+          score -= 8;
+          rows.push(aiCheck("warn", "出口一致性", "AI 站点出现 " + Object.keys(ips).length + " 个不同出口 IP，分流可能不稳定", -8));
+        } else {
+          rows.push(aiCheck("ok", "出口一致性", "所有 AI 站点同一出口 " + main.ip, 0));
+        }
+        if (AI_UNSUPPORTED[main.loc]) {
+          score -= 35;
+          rows.push(aiCheck("bad", "地区支持", "出口地区 " + main.loc + " 不在 ChatGPT / Claude 官方支持范围", -35));
+        } else {
+          rows.push(aiCheck("ok", "地区支持", "出口地区 " + (main.loc || "-") + " 为支持地区", 0));
+        }
+        if (intel.ok) {
+          var flags = intel.flags || [];
+          if (/机房/.test(intel.type || "") || flags.indexOf("机房 IP") >= 0) {
+            score -= 18;
+            rows.push(aiCheck("warn", "IP 类型", "机房 IP（" + (intel.asn || "") + " " + (intel.isp || "") + "），AI 站点风控更敏感", -18));
+          } else if (flags.indexOf("代理/VPN") >= 0) {
+            score -= 25;
+            rows.push(aiCheck("bad", "IP 类型", "被标记为代理 / VPN（" + (intel.asn || "") + "）", -25));
+          } else {
+            rows.push(aiCheck("ok", "IP 类型", (intel.type || "住宅/普通宽带") + "（" + (intel.asn || "") + " " + (intel.isp || "") + "）", 0));
+          }
+          if (intel.risk && !/机房/.test(intel.type || "")) {
+            score -= 6;
+            rows.push(aiCheck("warn", "风险标记", intel.risk, -6));
+          }
+        } else {
+          score -= 5;
+          rows.push(aiCheck("warn", "IP 属性", "出口属性查询失败，无法判断机房 / 住宅", -5));
+        }
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        var lang = (navigator.language || "").toLowerCase();
+        var expect = LOCALE[main.loc];
+        if (expect) {
+          var tzOk = expect[0].some(function (p) { return tz.indexOf(p) === 0; });
+          if (tzOk) rows.push(aiCheck("ok", "时区一致性", "浏览器时区 " + tz + " 与出口地区 " + main.loc + " 匹配", 0));
+          else { score -= 12; rows.push(aiCheck("warn", "时区一致性", "浏览器时区 " + tz + " 与出口地区 " + main.loc + " 不匹配", -12)); }
+          var langOk = expect[1].some(function (p) { return lang.indexOf(p) === 0; });
+          if (langOk) rows.push(aiCheck("ok", "语言一致性", "浏览器语言 " + navigator.language + " 与出口地区匹配", 0));
+          else { score -= 6; rows.push(aiCheck("warn", "语言一致性", "浏览器语言 " + navigator.language + " 与出口地区 " + main.loc + " 常见语言不匹配", -6)); }
+        } else {
+          rows.push(aiCheck("warn", "时区 / 语言", "出口地区 " + (main.loc || "-") + " 无对照表，浏览器时区 " + tz + "，语言 " + navigator.language, 0));
+        }
+        rows.push(aiCheck("ok", "浏览器指纹", "Canvas 哈希 " + canvasHash() + "，UA 与屏幕信息见指纹页", 0));
+        score = Math.max(0, Math.min(100, score));
+        var grade = score >= 90 ? "极度纯净" : score >= 75 ? "良好" : score >= 60 ? "一般" : score >= 40 ? "风险较高" : "高风险";
+        var color = score >= 75 ? "var(--green)" : score >= 60 ? "var(--yellow)" : "var(--red)";
+        $("ai-score").textContent = score;
+        $("ai-ring").style.setProperty("--p", score);
+        $("ai-ring").style.background = "conic-gradient(" + color + " calc(var(--p)*1%), var(--line) 0)";
+        $("ai-grade").textContent = grade;
+        $("ai-exit").innerHTML = "AI 出口 <b>" + esc(main.ip) + "</b> · " + esc(main.loc || "-") +
+          (intel.ok ? " · " + esc([intel.country, intel.city].filter(Boolean).join(" · ")) + " · " + esc(intel.type || "") : "");
+        $("ai-checks").innerHTML = rows.join("");
+        $("ai-progress").textContent = score + " 分";
+        aiRunning = false; $("btn-ai").disabled = false;
+      });
+  });
+}
+$("btn-link").addEventListener("click", runLink);
+$("btn-ai").addEventListener("click", runAi);
 
 /* ---------- Hash 路由 ---------- */
-var splitStarted = false;
+var splitStarted = false, linkStarted = false, aiStarted = false;
 function route() {
   var r = (location.hash || "#/").replace(/^#\/?/, "");
   document.querySelectorAll(".page").forEach(function (p) { p.classList.toggle("on", p.dataset.page === r); });
   document.querySelectorAll("#nav a").forEach(function (a) { a.classList.toggle("active", a.dataset.route === r); });
   if (r === "" && !splitStarted) { splitStarted = true; runSplit(); }
   if (r === "whoami") renderWhoami();
+  if (r === "link" && !linkStarted) { linkStarted = true; runLink(); }
+  if (r === "ai" && !aiStarted) { aiStarted = true; runAi(); }
   if (r === "ip" && $("intel-input").value.trim() && !$("intel-result").innerHTML) runIntel();
 }
 window.addEventListener("hashchange", route);
