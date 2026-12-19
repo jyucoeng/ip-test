@@ -1,10 +1,19 @@
 # 叮当 × IP Test
 
-复制自 `https://ip.qud.be/` 的完整前端界面与 CSS，品牌改为「叮当 × IP Test」，并配套实现 Cloudflare Pages Functions 后端。站点域名不写死：页面在运行时读取 `location.host` / `location.origin`，后端读取请求 Host，可部署到任意自定义域名（示例：`ip.dingdang.de5.net`）。
+> **原站引用**：本项目引用 **长安 × IP Test（https://ip.qud.be/）** 的前端界面、CSS 与页面交互设计，在其基础上做了品牌本地化与后端重写。原站地址：<https://ip.qud.be/>
+
+## 引用原站
+
+- 原站：**长安 × IP Test** — <https://ip.qud.be/>
+- 引用内容：页面结构（`index.html`）、完整样式（`css/style.css`）、前端页面逻辑（`js/main.js` 及 14 个模块）、Leaflet 资源、站点与品牌图标等。
+- 本项目改动：品牌「长安 × IP Test」→「叮当 × IP Test」、品牌字「長」→「叮」、英文 `Changan` → `Dingdang`；原站硬编码域名 `ip.qud.be` 改为运行时读取当前 Host；移除原站 Cloudflare Insights 统计脚本；后端 Functions 与接口为本项目重新实现。
+- 原站及其界面、文案、图标等权利归原站作者所有；本项目仅作界面引用与二次开发使用。
+
+站点域名不写死：页面在运行时读取 `location.host` / `location.origin`，后端读取请求 Host，可部署到任意自定义域名（示例：`ip.dingdang.de5.net`）。
 
 ## 界面与前端
 
-`public/` 下的页面结构与 `ip.qud.be` 保持一致：
+`public/` 下的页面结构与引用原站 <https://ip.qud.be/> 保持一致：
 
 - `public/index.html`：单页应用（Hash 路由：#/、#/ip、#/ai、#/link、#/whoami、#/leak、#/trace、#/cloudflare、#/cloud、#/status、#/whois、#/tools 等）
 - `public/css/style.css`：完整样式（浅色主题 `data-theme="light"` / `data-skin="plus"`）
@@ -21,7 +30,7 @@
 - `Changan` → `Dingdang`
 - 域名：原站的 `ip.qud.be` 硬编码已移除；页面文案、CLI 命令、卡片水印与文本报告均使用运行时主机名
 
-> 目标站原本注入的 Cloudflare Insights 统计脚本已移除，避免把本站访问数据发送到对方账号。
+> 原站原本注入的 Cloudflare Insights 统计脚本已移除，避免把本站访问数据发送到对方账号。
 
 ## 后端 Functions
 
