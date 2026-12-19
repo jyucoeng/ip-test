@@ -14,11 +14,6 @@
 - `public/cdn-logo/`：11 个 CDN 品牌 SVG
 - `public/favicon.svg`：品牌图标
 
-品牌与域名：
-
-- 品牌：叮当 × IP Test，favicon 使用「叮」字。
-- 域名：不写死；页面文案、CLI 命令、卡片水印与文本报告均使用运行时主机名。
-
 ## 后端 Functions
 
 | 路由 | 文件 | 用途 |
