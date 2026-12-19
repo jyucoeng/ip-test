@@ -61,4 +61,4 @@ npx wrangler pages dev public
 
 引用自原站 https://ip.qud.be/
 
-Demo 站点：https://ip.dingdang.de5.net/
+[Demo 站点](https://ip.dingdang.de5.net/)
