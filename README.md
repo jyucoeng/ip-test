@@ -1,6 +1,6 @@
 # 叮当 × IP Test
 
-叮当 × IP Test：独立分模块 IP 分流、云选区测速与深度体检站点；前台为单页应用，后端由 Cloudflare Pages Functions 提供。站点域名不写死：页面在运行时读取 `location.host` / `location.origin`，后端读取请求 Host，可部署到任意自定义域名（示例：`ip.dingdang.de5.net`）。
+叮当 × IP Test：独立分模块 IP 分流、云选区测速与深度体检站点；前台为单页应用，后端由 Cloudflare Pages Functions 提供。站点域名不写死：页面在运行时读取 `location.host` / `location.origin`，后端读取请求 Host，可部署到任意自定义域名。
 
 ## 界面与前端
 
@@ -40,7 +40,7 @@
 
 ## 部署（Cloudflare Pages）
 
-方式一（GitHub 连接）：Cloudflare 后台 Workers 和 Pages → 创建 → Pages → 连接 Git 仓库，构建命令留空，输出目录 `public`，项目名 `ip-test`；部署后在项目 Custom domains 添加你的实际域名（例如 `ip.dingdang.de5.net`）。
+方式一（GitHub 连接）：Cloudflare 后台 Workers 和 Pages → 创建 → Pages → 连接 Git 仓库，构建命令留空，输出目录 `public`，项目名 `ip-test`；部署后在项目 Custom domains 添加你的实际域名。
 
 方式二（wrangler）：
 
