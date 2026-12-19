@@ -1170,7 +1170,7 @@ TELEGRAM_BOT_TOKEN='?' \
 TELEGRAM_CHAT_ID=? \
 bash traffic_ctrl.sh req</code>
               </div>
-              <div class="card-subtitle" style="font-size:12.5px;line-height:1.7" data-i18n="cliSysTrafficNote">PLATFORM：平台标识（如 gcp / oracle 或自定义名称，示例中的「gcp俄勒冈」可按需替换）；LIMIT：流量上限，单位 GB（0 或 -1 表示不限）；STAT_MODE：统计口径，out 出站 / in 入站 / max / min / sum；TELEGRAM_BOT_TOKEN 与 TELEGRAM_CHAT_ID：可选 Telegram 通知凭据，不填不发通知；req：覆盖部署。超限后双向断网，仅保留 SSH / DNS，月初自动恢复。</div>
+              <div class="card-subtitle" style="font-size:12.5px;line-height:1.7" data-i18n="cliSysTrafficNote">PLATFORM：平台标识（如 gcp / oracle 或自定义名称，示例中的「gcp俄勒冈」可按需替换）；LIMIT：流量上限，单位 GB（0 或 -1 表示不限）；STAT_MODE：统计口径，out 出站 / in 入站 / max 最大 / min 最小 / sum 总和；TELEGRAM_BOT_TOKEN 与 TELEGRAM_CHAT_ID：可选 Telegram 通知凭据，不填不发通知；req：覆盖部署。超限后双向断网，仅保留 SSH / DNS，月初自动恢复。</div>
             </div>
 
             <div class="cli-card" data-script-cat="sys">
