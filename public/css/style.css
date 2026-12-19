@@ -7509,3 +7509,8 @@ kbd {
 		grid-row: 2;
 	}
 }
+
+/* 系统与节点脚本卡片：命令较长，整行展示 */
+#tools-script-grid .cli-card[data-script-cat="sys"] {
+	grid-column: 1 / -1;
+}

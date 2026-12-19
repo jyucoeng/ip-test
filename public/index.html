@@ -1130,9 +1130,46 @@
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ddn" data-i18n="btnCopyCmd">复制</button>
               </div>
-              <div class="terminal-line">
+              <div class="terminal-line" style="align-items:flex-start">
                 <span class="terminal-prompt">$</span>
-                <code class="cli-code" id="cli-cmd-ddn">bash &lt;(curl -Ls https://raw.githubusercontent.com/jyucoeng/singbox-tools/refs/heads/main/sb.sh) rep</code>
+                <code class="cli-code" id="cli-cmd-ddn" style="white-space:pre;text-align:left">argo_cf_host="saas.sin.fan" \
+argo_cf_pt=443 \
+hy_sni="www.nazhumi.com" \
+vl_sni="www.nazhumi.com" \
+vl_sni_pt=443 \
+tu_sni="www.nazhumi.com" \
+any_sni="www.nazhumi.com" \
+uuid=??? \
+vlrt=31003 \
+hypt=31004 \
+tupt=31005 \
+anypt=31006 \
+argo="trojan,vmess,vless" \
+nginx_pt=31007 \
+agn="???" \
+agk='ey???' \
+subscribe=true \
+reality_private=GHCRfqiJFj3hzsOTyy57Gix-r6DJ0Ych-VnXH6Fj2XA \
+name="小叮当-淡-圣何塞"  \
+socks5pt=31010 \
+socks5_username="??" \
+socks5_password='??' \
+REPORT_FLAG='1'  \
+REPORT_BASE='??' \
+REPORT_MACHINE='??'  \
+REPORT_TOKEN='??' \
+REPORT_EXCLUDE='' \
+bash &lt;(curl -Ls https://raw.githubusercontent.com/jyucoeng/singbox-tools/refs/heads/main/sb.sh) rep</code>
+              </div>
+              <div class="card-subtitle" style="font-size:12.5px;line-height:1.8">
+                <strong data-i18n="cliSysDingdangNoteTitle">参数说明（??? 和 ?? 为待填项）</strong>
+                <ul style="margin:6px 0 0;padding-left:20px;list-style:disc">
+                  <li data-i18n="cliSysDingdangNoteUuid">uuid=???：节点 UUID，可自行生成；改成 uuid= 留空则由脚本自动生成。</li>
+                  <li data-i18n="cliSysDingdangNoteArgo">agn / agk：固定 Argo 隧道域名与 Token（ey 开头 JWT 或 JSON）；使用临时隧道时可留空或删除这两行。</li>
+                  <li data-i18n="cliSysDingdangNoteSocks">socks5_username / socks5_password：SOCKS5 用户名与密码，留空则自动随机生成。</li>
+                  <li data-i18n="cliSysDingdangNoteReport">REPORT_BASE / REPORT_MACHINE / REPORT_TOKEN：sub-merge 服务端地址、上报机器名（留空跟随 name）、上报凭证；不上报可把 REPORT_FLAG 改为 0 或删除。</li>
+                  <li data-i18n="cliSysDingdangNoteOther">其余参数：argo_cf_host / argo_cf_pt 为 CF 优选域名 / 端口；hy_sni、vl_sni、tu_sni、any_sni 与 vl_sni_pt 为各协议伪装 SNI / 端口；vlrt、hypt、tupt、anypt 为对应协议端口；nginx_pt 为 Nginx 订阅端口；socks5pt 为 SOCKS5 端口；argo 为走 Argo 的协议；subscribe=true 开启订阅；reality_private 为 Reality 私钥（公钥自动计算）；name 为节点名称前缀；REPORT_FLAG=1 自动上报；REPORT_EXCLUDE 留空表示全部上报；末尾 rep 表示覆盖安装。</li>
+                </ul>
               </div>
             </div>
 
