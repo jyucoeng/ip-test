@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=7874d379d4" />
-    <script src="/vendor/leaflet/leaflet.js?v=7874d379d4"></script>
-    <link rel="stylesheet" href="/css/style.css?v=7874d379d4" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=c5e60209d6" />
+    <script src="/vendor/leaflet/leaflet.js?v=c5e60209d6"></script>
+    <link rel="stylesheet" href="/css/style.css?v=c5e60209d6" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -451,17 +451,64 @@
             <button id="btn-block-submit" class="copy-pill-btn" type="submit" data-i18n="blockBtnCheck">开始检测</button>
           </form>
           <div id="block-help-panel" class="block-info-panel" hidden>
-            <p class="card-subtitle" data-i18n="blockHelpIntro">查询格式：命令 + 目标；裸 IP/域名默认按 ping，host:port 默认按 tcp（与 ping.pe 一致）。</p>
+            <p class="card-subtitle" data-i18n="blockHelpIntro">查询格式：&lt;COMMAND&gt; &lt;SUBJECT&gt;</p>
+            <div class="block-help-table-wrap">
+              <table class="block-help-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="blockHelpColQuery">QUERY</th>
+                    <th data-i18n="blockHelpColExamples">EXAMPLES</th>
+                    <th data-i18n="blockHelpColDescription">DESCRIPTION</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>ping IP</code></td>
+                    <td class="block-help-examples"><code>ping 1.2.3.4</code><br /><code>ping example.com</code><br /><code>ping6 google.com</code></td>
+                    <td data-i18n="blockHelpCmdPingDesc">Full ping and MTR test. Use ping6 alias to force ipv6.</td>
+                  </tr>
+                  <tr>
+                    <td><code>mtr IP</code></td>
+                    <td class="block-help-examples"><code>mtr 1.2.3.4</code><br /><code>mtr example.com</code><br /><code>mtr6 google.com</code></td>
+                    <td data-i18n="blockHelpCmdMtrDesc">Just the mtr test. Use mtr6 alias to force ipv6.</td>
+                  </tr>
+                  <tr>
+                    <td><code>chart IP</code></td>
+                    <td class="block-help-examples"><code>chart 1.2.3.4</code><br /><code>chart example.com</code><br /><code>chart6 example.com</code></td>
+                    <td data-i18n="blockHelpCmdChartDesc">Ping with less text, more charting. Use chart6 alias to force ipv6.</td>
+                  </tr>
+                  <tr>
+                    <td><code>bgp IP|network</code></td>
+                    <td class="block-help-examples"><code>bgp example.com</code><br /><code>bgp 1.2.3.4</code><br /><code>bgp 1.2.2.0/23</code></td>
+                    <td data-i18n="blockHelpCmdBgpDesc">Real time IPv4 + IPv6 BGP looking glass. Subject can be a domain name, an IP, or a CIDR network. To manually select a desired BGP router, use bgp-lg.ping.pe.</td>
+                  </tr>
+                  <tr>
+                    <td><code>tcp IP:PORT</code></td>
+                    <td class="block-help-examples"><code>tcp 1.2.3.4:80</code><br /><code>tcp [2607:f8b0::2]:80</code><br /><code>tcp example.com:443</code><br /><code>tcp6 google.com:443</code></td>
+                    <td data-i18n="blockHelpCmdTcpDesc">TCP port accessibility test. Make sure something is LISTENING for incoming connections on that port on target machine. PORT can be omitted, then default 80 will be used. Use tcp6 alias to force ipv6.</td>
+                  </tr>
+                  <tr>
+                    <td><code>port IP:PORT</code></td>
+                    <td class="block-help-examples"><code>port 1.2.3.4:80</code><br /><code>port [2607:f8b0::2]:80</code><br /><code>port example.com:443</code></td>
+                    <td data-i18n="blockHelpCmdPortDesc">Alias of tcp command.</td>
+                  </tr>
+                  <tr>
+                    <td><code>dig HOST:TYPE:NAMESERVER</code></td>
+                    <td class="block-help-examples"><code>dig example.com:A:8.8.8.8</code><br /><code>dig 1.2.3.4:PTR:1.0.0.1</code><br /><code>dig example.com:AAAA</code><br /><code>dig example.com</code></td>
+                    <td data-i18n="blockHelpCmdDigDesc">DNS record lookup. Supported TYPEs: A, AAAA, CNAME, TXT, MX, NS, PTR, CAA, SOA. TYPE can be omitted, then default A will be used. NAMESERVER can be omitted, then default 8.8.8.8 will be used.</td>
+                  </tr>
+                  <tr>
+                    <td><code>set variable=value</code></td>
+                    <td class="block-help-examples"><code>set interval=4 (default:5)</code><br /><code>set dense_mode=1 (default:0)</code></td>
+                    <td data-i18n="blockHelpCmdSetDesc">Configure default values like Interval (in seconds) and Dense mode (0/1).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="block-help-note" data-i18n="blockHelpInference">部分情况下可省略 COMMAND：只输入 IP 或域名时按 ping 处理；输入 host:port 时按 tcp 处理；IPv6 可用 ping6 / mtr6 / chart6 / tcp6 别名强制。</p>
             <ul class="block-info-list">
-              <li data-i18n="blockHelpPing">ping / ping6 / chart / chart6 IP：从 ping.pe 全球节点做 ICMP 探测，chart 更强调走势图。</li>
-              <li data-i18n="blockHelpTcp">tcp / tcp6 / port IP:PORT：TCP 端口连通性测试（端口可省略，默认 80）——目标禁 ping 或只封端口时用它验证。</li>
-              <li data-i18n="blockHelpMtr">mtr / mtr6 IP：按节点返回 MTR 路由追踪；结果表每行也有 MTR 按钮可按节点查看。</li>
-              <li data-i18n="blockHelpDig">dig HOST[:TYPE[:NAMESERVER]]：按节点查询 DNS 记录，TYPE 支持 A / AAAA / CNAME / TXT / MX / NS / PTR / CAA / SOA。</li>
-              <li data-i18n="blockHelpBgp">bgp IP|域名|网段：在新标签页打开 bgp.ping.pe BGP looking glass。</li>
               <li data-i18n="blockHelpVerdict">判定：中国大陆 13 个节点全部 100% 丢包且海外节点足够可达 → 被墙（Blocked）；部分节点超时 → 部分不通；全部可达 → 未被墙。TCP 模式按端口连接成功/失败统计。</li>
-              <li data-i18n="blockHelpSet">set interval=5（默认 5，范围 2–60 秒）；set dense_mode=1（默认 0）——保存检测设置。</li>
-              <li data-i18n="blockHelpAuto">自动刷新：开启后每次检测完成会按 Interval 自动重新检测（页面可见且停留在本页时）；结果区也可随时暂停。</li>
-              <li data-i18n="blockHelpUnsupported">其余 ping.pe 命令或手动 MTR / BGP 可前往 ping.pe 使用。</li>
+              <li data-i18n="blockHelpAuto">持续轮询：一次检测任务在页面打开期间按 Interval 持续更新；离开页面后自动停止。</li>
             </ul>
           </div>
           <div id="block-settings-panel" class="block-info-panel" hidden>
@@ -1721,6 +1768,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=7874d379d4"></script>
+    <script type="module" src="/js/main.js?v=c5e60209d6"></script>
 </body>
 </html>

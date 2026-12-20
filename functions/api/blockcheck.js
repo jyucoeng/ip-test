@@ -299,7 +299,7 @@ function parseBlockQuery(raw, forcedCmd = "") {
     }
     parsed.host = host;
     parsed.port = port;
-    parsed.subject = `${host}:${port}`;
+    parsed.subject = host.includes(":") ? `[${host}]:${port}` : `${host}:${port}`;
     parsed.pageUrl = `https://${def.host}/${parsed.subject}`;
     return parsed;
   }

@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=7874d379d4";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=7874d379d4";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=7874d379d4";
+import { getLang, t } from "./i18n.js?v=c5e60209d6";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=c5e60209d6";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=c5e60209d6";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -231,10 +231,24 @@ function chartBarSpec(sample, plotH) {
   return { h, tone, timeout, value: timeout ? null : value };
 }
 
+function beijingDateParts(ts) {
+  if (!ts) return null;
+  const d = new Date(Number(ts) + 8 * 3600 * 1000);
+  if (Number.isNaN(d.getTime())) return null;
+  const p2 = (n) => String(n).padStart(2, "0");
+  return {
+    year: d.getUTCFullYear(),
+    month: p2(d.getUTCMonth() + 1),
+    day: p2(d.getUTCDate()),
+    hour: p2(d.getUTCHours()),
+    minute: p2(d.getUTCMinutes()),
+    second: p2(d.getUTCSeconds()),
+  };
+}
+
 function formatAxisTime(ts) {
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const p = beijingDateParts(ts);
+  return p ? `${p.hour}:${p.minute}` : "";
 }
 
 function buildSparkTimeline(nodes, maxSlots) {
@@ -497,12 +511,10 @@ function chartSampleLabel(info) {
 }
 
 function chartSampleTimeText(ts) {
-  if (!ts) return "";
-  try {
-    return new Date(ts).toLocaleTimeString(isEn() ? "en-US" : "zh-CN", { hour12: false });
-  } catch {
-    return "";
-  }
+  const p = beijingDateParts(ts);
+  if (!p) return "";
+  const stamp = `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+  return isEn() ? `${stamp} Beijing Time (UTC+8)` : `${stamp} 北京时间`;
 }
 
 function chartSampleValueText(info) {
@@ -739,6 +751,7 @@ function noteForMode(mode, chartMode = false) {
 }
 
 function evidenceText(data) {
+  const en = isEn();
   const started = data.startedAt ? new Date(data.startedAt) : null;
   const pingAt = data.lastPingResultAt ? new Date(data.lastPingResultAt) : null;
   const mtrAt = data.lastMtrResultAt ? new Date(data.lastMtrResultAt) : null;
@@ -747,13 +760,32 @@ function evidenceText(data) {
   const readiness =
     data.readiness ||
     (!data.lastPingResultAt ? "waiting_for_results" : "complete");
+  if (en) {
+    return [
+      `Test started UTC: ${utc(started)}`,
+      `Test started local: ${local(started)}`,
+      `Last ping result UTC: ${utc(pingAt)}`,
+      `Last ping result local: ${local(pingAt)}`,
+      `Last MTR result UTC: ${utc(mtrAt)}`,
+      `Snapshot readiness: ${readiness}`,
+    ].join("\n");
+  }
+  const readinessZh =
+    {
+      waiting_for_results: "等待结果",
+      partial: "部分完成",
+      complete: "已完成",
+      starting: "启动中",
+      not_started: "未开始",
+      failed_to_start: "启动失败",
+    }[readiness] || readiness;
   return [
-    `Test started UTC: ${utc(started)}`,
-    `Test started local: ${local(started)}`,
-    `Last ping result UTC: ${utc(pingAt)}`,
-    `Last ping result local: ${local(pingAt)}`,
-    `Last MTR result UTC: ${utc(mtrAt)}`,
-    `Snapshot readiness: ${readiness}`,
+    `测试开始 UTC: ${utc(started)}`,
+    `测试开始本地时间: ${local(started)}`,
+    `最近 ping 结果 UTC: ${utc(pingAt)}`,
+    `最近 ping 结果本地时间: ${local(pingAt)}`,
+    `最近 MTR 结果 UTC: ${utc(mtrAt)}`,
+    `快照就绪状态: ${readinessZh}`,
   ].join("\n");
 }
 
@@ -848,7 +880,7 @@ function renderBlockResult(data) {
     <div class="lookup-result-head">
       <div>
         <div class="block-ip-line">
-          <span class="lookup-ip-big">${escapeHtml(displayTarget)}</span>
+          <span class="lookup-ip-big block-ip-copy" data-copy-value="${escapeHtml(displayTarget)}" role="button" tabindex="0" title="${escapeHtml(t("clickCopy"))}">${escapeHtml(displayTarget)}</span>
           <span class="block-verdict-badge is-${verdict.cls}" title="${escapeHtml(verdict.desc)}">
             <span class="block-verdict-mark">${escapeHtml(verdict.mark)}</span>
             <span>${escapeHtml(verdict.label)}</span>
@@ -888,7 +920,7 @@ function renderBlockResult(data) {
       </div>
       ${tableHtml}
     </div>
-    <pre class="block-evidence">${escapeHtml(evidenceText(data))}</pre>
+    <pre class="block-evidence" style="margin-top:0;border-top:0;border-radius:0 0 4px 4px">${escapeHtml(evidenceText(data))}</pre>
     <p class="card-subtitle" style="line-height:1.8;margin-top:12px">${escapeHtml(noteForMode(mode, isChart))}</p>
   `;
   if (!isDns && !isChart) {
@@ -934,7 +966,7 @@ function renderMtrCommandResult(data) {
     <div class="lookup-result-head">
       <div>
         <div class="block-ip-line">
-          <span class="lookup-ip-big">${escapeHtml(data.target || "-")}</span>
+          <span class="lookup-ip-big block-ip-copy" data-copy-value="${escapeHtml(data.target || "-")}" role="button" tabindex="0" title="${escapeHtml(t("clickCopy"))}">${escapeHtml(data.target || "-")}</span>
           <span class="block-verdict-badge is-neutral">
             <span class="block-verdict-mark">M</span>
             <span>${escapeHtml(t("blockMtrBadge"))}</span>
@@ -2232,9 +2264,20 @@ export function stopBlockcheckBackground() {
 function bindResultEvents(box) {
   if (!box || box.dataset.blockBound === "1") return;
   box.dataset.blockBound = "1";
+  const copyTargetText = (el) => {
+    if (!el) return;
+    const value = el.getAttribute("data-copy-value") || el.textContent.trim();
+    if (value) copyText(value, t("blockIpCopied"));
+  };
   box.addEventListener("click", (e) => {
     const target = e.target;
     if (!(target instanceof Element)) return;
+    const copyTarget = target.closest(".block-ip-copy");
+    if (copyTarget) {
+      e.preventDefault();
+      copyTargetText(copyTarget);
+      return;
+    }
     const chartSvg = target.closest(".block-chart-svg, .block-spark");
     if (chartSvg) {
       e.preventDefault();
@@ -2312,7 +2355,14 @@ function bindResultEvents(box) {
   box.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const target = e.target;
-    if (target instanceof Element && target.closest("#btn-block-mtr-toggle-all")) {
+    if (!(target instanceof Element)) return;
+    const copyTarget = target.closest(".block-ip-copy");
+    if (copyTarget) {
+      e.preventDefault();
+      copyTargetText(copyTarget);
+      return;
+    }
+    if (target.closest("#btn-block-mtr-toggle-all")) {
       e.preventDefault();
       toggleAllMtrRows();
     }
