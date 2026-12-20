@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=c5e60209d6";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=c5e60209d6";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=c5e60209d6";
+import { getLang, t } from "./i18n.js?v=4d0ec11166";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=4d0ec11166";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=4d0ec11166";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -756,7 +756,12 @@ function evidenceText(data) {
   const pingAt = data.lastPingResultAt ? new Date(data.lastPingResultAt) : null;
   const mtrAt = data.lastMtrResultAt ? new Date(data.lastMtrResultAt) : null;
   const utc = (d) => (d && !Number.isNaN(d.getTime()) ? d.toISOString() : "-");
-  const local = (d) => (d && !Number.isNaN(d.getTime()) ? d.toString() : "-");
+  const local = (d) => {
+    if (!d || Number.isNaN(d.getTime())) return "-";
+    const p = beijingDateParts(d.getTime());
+    if (!p) return "-";
+    return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second} ${en ? "Beijing Time" : "北京时间"}`;
+  };
   const readiness =
     data.readiness ||
     (!data.lastPingResultAt ? "waiting_for_results" : "complete");
@@ -1958,7 +1963,9 @@ function buildLiveResult(live, initial = false) {
 
   const mtrAt = (mtrState && mtrState.lastResultAt) || 0;
   let readiness = "waiting_for_results";
-  if (live.lastPingResultAt) {
+  if (live.lastPingResultAt || mtrAt) {
+    readiness = "partial";
+    let mtrOk = !live.hasMtr;
     if (live.hasMtr) {
       const mtrKey = currentMtrInlineKey({
         resolved: live.resolved,
@@ -1967,9 +1974,15 @@ function buildLiveResult(live, initial = false) {
         version: live.version,
       });
       const sameMtr = mtrState && mtrState.targetKey === mtrKey;
-      if (sameMtr && mtrState.pending === 0) readiness = "complete";
-      else readiness = "partial";
-    } else {
+      if (sameMtr) {
+        const total = mtrState.meta ? Object.keys(mtrState.meta).length : 0;
+        const pending = Number(mtrState.pending);
+        const ratio = total > 0 && Number.isFinite(pending) ? pending / total : 1;
+        // 与原站一致：MTR 未完成节点比例 ≤ 10% 也算就绪
+        mtrOk = pending === 0 || (total > 0 && ratio <= 0.1);
+      }
+    }
+    if (live.lastPingResultAt && live.pingPending === 0 && mtrOk) {
       readiness = "complete";
     }
   }
@@ -2054,6 +2067,7 @@ async function pollLive() {
     }
     if (!liveState || liveState !== live || live.stopped) return;
     live.polls += 1;
+    live.pingPending = Number(data.pending) || 0;
     live.checkedAt = new Date().toISOString();
     applyLiveRows(live, data.rows || []);
     const result = buildLiveResult(live, false);
@@ -2111,6 +2125,7 @@ function startLiveSession(start, raw) {
     startedAt: Number(start.startedAt) || Date.now(),
     startedAtWall: Number(start.startedAt) || Date.now(),
     lastPingResultAt: 0,
+    pingPending: null,
     hasMtr: Boolean(start.mtrStream),
     checkedAt: start.checkedAt || new Date().toISOString(),
     polls: 0,
