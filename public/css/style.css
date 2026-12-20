@@ -2384,7 +2384,7 @@ kbd {
 
 /* IP 墙了没：合并 ping.pe 指标的明细表（12 列） */
 .block-detail-table {
-	min-width: 1120px;
+	min-width: 1000px;
 }
 
 .block-detail-table td {
@@ -2420,26 +2420,26 @@ kbd {
 }
 
 .block-mtr-cell {
-	text-align: center;
+	text-align: left;
 }
 
 .block-mtr-btn {
 	appearance: none;
-	border: 1px solid var(--line);
-	background: var(--surface);
-	color: var(--text-soft);
-	border-radius: 7px;
-	padding: 3px 8px;
+	border: none;
+	background: transparent;
+	color: var(--good-ink);
+	padding: 2px 4px;
 	font-size: 11.5px;
 	font-weight: 700;
 	cursor: pointer;
 	line-height: 1.4;
+	text-decoration: none;
 }
 
 .block-mtr-btn:hover {
-	border-color: var(--brand-accent);
-	color: var(--accent-bg);
-	background: var(--brand-tint);
+	background: transparent;
+	color: var(--good-ink);
+	text-decoration: underline;
 }
 
 .block-dns-text {
@@ -2483,6 +2483,10 @@ kbd {
 
 .chart-bar-good {
 	fill: var(--good-ink);
+}
+
+.chart-bar-mid {
+	fill: #d0d000;
 }
 
 .chart-bar-warn {
@@ -2539,6 +2543,10 @@ kbd {
 
 .block-chart-tip-val.is-good {
 	color: var(--good-ink);
+}
+
+.block-chart-tip-val.is-mid {
+	color: #8a8700;
 }
 
 .block-chart-tip-val.is-warn {
@@ -8021,7 +8029,7 @@ kbd {
 
 	.block-detail-table {
 		display: table;
-		min-width: 1120px;
+		min-width: 1000px;
 	}
 
 	.block-detail-table thead {
@@ -8042,4 +8050,129 @@ kbd {
 		border-bottom: 1px solid var(--line);
 		white-space: nowrap;
 	}
+}
+
+/* IP 墙了没：对齐 ping.pe 原站结果表外观（黑底、绿色表头、紧凑行、原站柱色） */
+.block-detail-scroll {
+	background: #000;
+	border-color: #204020;
+	border-radius: 4px;
+}
+
+.block-detail-table {
+	min-width: 900px;
+	font-family: Consolas, "Courier New", Courier, monospace;
+	font-size: 13px;
+}
+
+.block-detail-table th {
+	padding: 2px 7px 1px 3px;
+	background: #009000;
+	color: #000;
+	border: none;
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0;
+}
+
+.block-detail-table th:first-child {
+	border-top-left-radius: 3px;
+	border-bottom-left-radius: 3px;
+}
+
+.block-detail-table th:last-child {
+	border-top-right-radius: 3px;
+	border-bottom-right-radius: 3px;
+}
+
+.block-detail-table td {
+	padding: 1px 7px 1px 3px;
+	background-color: transparent;
+	border: none;
+	color: #fff;
+	font-size: 13px;
+	line-height: 1.15;
+	white-space: nowrap;
+}
+
+.block-detail-table tbody td strong {
+	font-weight: 400;
+}
+
+.block-detail-table tbody tr:hover td,
+.block-detail-scroll .block-detail-table tbody tr:hover td {
+	background-color: transparent;
+}
+
+.block-detail-table .block-mtr-btn {
+	color: #10e02d;
+	font-weight: 400;
+	padding: 0;
+	font-size: 13px;
+}
+
+.block-detail-table .block-mtr-btn:hover {
+	color: #10e02d;
+	text-decoration: underline;
+}
+
+.block-detail-table .chart-bar-good {
+	fill: #009000;
+}
+
+.block-detail-table .chart-bar-mid {
+	fill: #d0d000;
+}
+
+.block-detail-table .chart-bar-warn {
+	fill: #f0a030;
+}
+
+.block-detail-table .chart-bar-bad {
+	fill: #ff0000;
+}
+
+.block-detail-table .chart-baseline {
+	stroke: #102510;
+}
+
+.block-detail-table .block-dns-text {
+	color: #e5e5e5;
+}
+
+.block-detail-scroll .block-mtr-inline > td {
+	background: #001800;
+	border-bottom: 1px solid #102510;
+}
+
+.block-detail-scroll .block-mtr-inline-title {
+	color: #c0f0c0;
+}
+
+.block-detail-scroll .block-mtr-inline-status {
+	color: #80a080;
+}
+
+.block-detail-scroll .block-mtr-table-wrap {
+	background: #000;
+	border-color: #204020;
+	border-radius: 3px;
+}
+
+.block-detail-scroll .block-mtr-table {
+	color: #c8f0c8;
+}
+
+.block-detail-scroll .block-mtr-table th {
+	background: #009000;
+	color: #000;
+}
+
+.block-detail-scroll .block-mtr-table th,
+.block-detail-scroll .block-mtr-table td {
+	border-color: #204020;
+}
+
+.block-detail-scroll .block-mtr-table td {
+	color: #d0f0d0;
 }

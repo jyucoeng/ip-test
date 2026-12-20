@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=869e2d59a8";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=869e2d59a8";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=869e2d59a8";
+import { getLang, t } from "./i18n.js?v=2b0873dfaa";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=2b0873dfaa";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=2b0873dfaa";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -48,6 +48,8 @@ const MAX_LIVE_SAMPLES = 400;
 let chartDisplaySamples = new Map();
 let chartDisplayNodes = new Map();
 let chartDisplayItems = new Map();
+let chartHoverPos = null;
+let lastChartRenderAt = 0;
 
 function isEn() {
   return getLang() === "en";
@@ -162,30 +164,38 @@ function metricCellStyle(bg, color = "#f5fff5") {
   return bg ? ` style="background-color:${bg};color:${color}"` : "";
 }
 
-function latencyBgStyle(value, timeout = false) {
+function latencyBgStyle(value, timeout = false, force = false) {
   if (typeof value !== "number") {
-    return timeout ? metricCellStyle("rgb(100,0,0)") : "";
+    if (timeout) return metricCellStyle("rgb(100,0,0)");
+    return force ? metricCellStyle("rgb(0,0,0)") : "";
   }
-  if (value === 0) return "";
-  const r = Math.max(0, Math.min(100, Math.round((value - 180) / 2)));
-  const g = Math.max(0, Math.min(40, Math.round(40 - 0.000005 * Math.pow(value, 3))));
-  if (r === 0 && g === 0) return "";
+  // 原站规则：0 ms 返回 (0,0,0)，有样本时该列始终铺底色（深色主题下即黑/深绿）
+  const r =
+    value === 0 ? 0 : Math.max(0, Math.min(100, Math.round((value - 180) / 2)));
+  const g =
+    value === 0
+      ? 0
+      : Math.max(0, Math.min(40, Math.round(40 - 0.000005 * Math.pow(value, 3))));
   return metricCellStyle(`rgb(${r},${g},0)`);
 }
 
-function stdevBgStyle(value) {
-  if (typeof value !== "number") return "";
+function stdevBgStyle(value, force = false) {
+  if (typeof value !== "number") {
+    return force ? metricCellStyle("rgb(0,0,0)") : "";
+  }
+  // 原站 getRGBstdev：0~5 分位为 (0,0,0)，不是留白
   const r = Math.max(0, Math.min(100, Math.round((value - 5) * 4)));
-  if (!r) return "";
   return metricCellStyle(`rgb(${r},0,0)`);
 }
 
-function lossBgStyle(value) {
-  if (typeof value !== "number") return "";
+function lossBgStyle(value, force = false) {
+  if (typeof value !== "number") {
+    return force ? metricCellStyle("rgb(0,0,0)") : "";
+  }
+  // 原站规则：<11 归零后也会铺 rgba(0,0,0,1)
   let r = Math.round(Math.pow(value, 1.6) + 10);
   if (r < 11) r = 0;
   if (r > 160) r = 160;
-  if (!r) return "";
   return metricCellStyle(`rgb(${r},0,0)`);
 }
 
@@ -210,24 +220,44 @@ function chartBarSpec(sample, plotH) {
   const timeout = sampleIsTimeout(sample);
   const raw = sampleValue(sample);
   const value = timeout ? 600 : Math.max(0, Math.min(600, raw == null ? 0 : raw));
-  const h = timeout ? plotH : Math.max(1, Math.sqrt(value / 600) * plotH);
-  const tone = timeout ? "bad" : value > 450 ? "warn" : "good";
+  const h = timeout ? plotH : Math.max(1, Math.floor(Math.sqrt(value / 600) * plotH));
+  const tone = timeout
+    ? "bad"
+    : value > 450
+      ? "warn"
+      : value > 350
+        ? "mid"
+        : "good";
   return { h, tone, timeout, value: timeout ? null : value };
 }
 
-function sparklineSvg(samples) {
-  const list = (Array.isArray(samples) ? samples : []).slice(-50);
-  if (!list.length) return `<span class="block-spark-empty">-</span>`;
+function sparklineView(samples, nodeId, dense = false) {
+  const step = dense ? 1 : 2;
+  const list = (Array.isArray(samples) ? samples : []).slice(dense ? -100 : -50);
+  const items = [];
+  if (!list.length) return { svg: `<span class="block-spark-empty">-</span>`, items };
   const plotH = 22;
   let bars = "";
   list.forEach((sample, i) => {
     if (!sampleIsTimeout(sample) && sampleValue(sample) === null) return;
     const spec = chartBarSpec(sample, plotH);
     const y = 24 - spec.h;
-    bars += `<rect class="chart-bar-${spec.tone}" x="${(i * 2).toFixed(1)}" y="${y.toFixed(2)}" width="1.5" height="${spec.h.toFixed(2)}"/>`;
+    const x = i * step;
+    bars += `<rect class="chart-bar-${spec.tone}" x="${x.toFixed(1)}" y="${y.toFixed(2)}" width="${step}" height="${spec.h.toFixed(2)}"/>`;
+    items.push({
+      x: x + step / 2,
+      v: spec.value,
+      timeout: spec.timeout,
+      ts: sampleTimeValue(sample),
+      idx: i,
+      sample,
+    });
   });
-  if (!bars) return `<span class="block-spark-empty">-</span>`;
-  return `<svg class="block-spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+  if (!bars) return { svg: `<span class="block-spark-empty">-</span>`, items: [] };
+  return {
+    svg: `<svg class="block-spark" data-chart-node="${escapeHtml(nodeId || "")}" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`,
+    items,
+  };
 }
 
 function buildChartWaveData(nodes, history) {
@@ -276,9 +306,9 @@ function chartBarsSvg(samples, nodeId, waveData) {
     const spec = chartBarSpec(sample, 24);
     const x = waveIdx;
     const y = 27 - spec.h;
-    bars += `<rect class="chart-bar-${spec.tone}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="1.5" height="${spec.h.toFixed(2)}" rx="0.4"/>`;
+    bars += `<rect class="chart-bar-${spec.tone}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="1" height="${spec.h.toFixed(2)}"/>`;
     items.push({
-      x: x + 0.75,
+      x: x + 0.5,
       v: spec.value,
       timeout: spec.timeout,
       ts: sampleTimeValue(sample),
@@ -331,7 +361,6 @@ function chartTableHtml(nodes, history) {
       return `<tr>
     <td>
       <strong>${escapeHtml(locationLabel(node.location, en))}</strong>
-      <span class="card-subtitle mono" style="font-size:11.5px;margin-left:5px">${escapeHtml(node.id || "")}</span>
     </td>
     <td>${escapeHtml(providerLabel(node.provider, en))}</td>
     <td class="block-chart-cell">${svg}</td>
@@ -359,7 +388,8 @@ function findChartSample(svg, clientX) {
   if (!items.length) return null;
   const rect = svg.getBoundingClientRect();
   if (!rect.width) return null;
-  const viewX = ((clientX - rect.left) / rect.width) * 700;
+  const viewW = svg.classList.contains("block-spark") ? 100 : 700;
+  const viewX = ((clientX - rect.left) / rect.width) * viewW;
   let best = null;
   let bestDist = Infinity;
   for (const item of items) {
@@ -412,7 +442,13 @@ function showChartTooltip(info, clientX, clientY) {
   const tip = document.getElementById("block-chart-tooltip");
   if (!tip) return;
   const time = chartSampleTimeText(info.ts);
-  const tone = info.timeout ? "danger" : info.v > 450 ? "warn" : "good";
+  const tone = info.timeout
+    ? "danger"
+    : info.v > 450
+      ? "warn"
+      : info.v > 350
+        ? "mid"
+        : "good";
   tip.innerHTML = `<div class="block-chart-tip-head">${escapeHtml(chartSampleLabel(info))}</div>
     <div class="block-chart-tip-row"><span class="mono">#${info.idx + 1}${time ? ` · ${escapeHtml(time)}` : ""}</span><strong class="block-chart-tip-val is-${tone}">${escapeHtml(chartSampleValueText(info))}</strong></div>`;
   tip.hidden = false;
@@ -428,6 +464,25 @@ function showChartTooltip(info, clientX, clientY) {
   tip.style.top = `${y}px`;
 }
 
+function refreshChartHover() {
+  if (!chartHoverPos) return;
+  const el = document.elementFromPoint(chartHoverPos.x, chartHoverPos.y);
+  const svg =
+    el instanceof Element ? el.closest(".block-chart-svg, .block-spark") : null;
+  if (!svg) {
+    chartHoverPos = null;
+    hideChartTooltip();
+    return;
+  }
+  const info = findChartSample(svg, chartHoverPos.x);
+  if (!info) {
+    chartHoverPos = null;
+    hideChartTooltip();
+    return;
+  }
+  showChartTooltip(info, chartHoverPos.x, chartHoverPos.y);
+}
+
 function copyChartSample(info) {
   if (!info) return;
   const time = chartSampleTimeText(info.ts);
@@ -441,7 +496,7 @@ function inlineMtrRowHtml(node, en) {
     .filter((x) => x && x !== "-")
     .join(" · ");
   return `<tr class="block-mtr-inline" data-mtr-inline="${id}" hidden>
-    <td colspan="12">
+    <td colspan="11">
       <div class="block-mtr-inline-head">
         <span class="block-mtr-inline-title">${escapeHtml(t("blockMtrNodeTitle"))} · ${escapeHtml(label || node.id || "-")}</span>
         <span class="block-mtr-inline-status" data-mtr-status="${id}"></span>
@@ -466,8 +521,7 @@ function nodeStatus(node, en) {
   return { cls, label };
 }
 
-function metricNodeRow(node, en, chartMode) {
-  const { cls: statusCls, label: statusLabel } = nodeStatus(node, en);
+function metricNodeRow(node, en, sparkSvg) {
   const loss = typeof node.lossPct === "number" ? `${node.lossPct}%` : "-";
   const sent = typeof node.sent === "number" ? String(node.sent) : "-";
   const lastRaw = node.lastRttMs;
@@ -477,36 +531,42 @@ function metricNodeRow(node, en, chartMode) {
   const best = msText(node.bestRttMs);
   const worst = msText(node.worstRttMs);
   const stdev = msText(node.stdevMs);
+  const hasData = node.status !== "unknown";
   return `<tr>
     <td>
       <strong>${escapeHtml(locationLabel(node.location, en))}</strong>
-      <span class="card-subtitle mono" style="font-size:11.5px;margin-left:5px">${escapeHtml(node.id || "")}</span>
     </td>
     <td>${escapeHtml(providerLabel(node.provider, en))}</td>
-    <td><span class="status-chip ${statusCls}">${escapeHtml(statusLabel)}</span></td>
-    <td class="mono"${lossBgStyle(node.lossPct)}>${escapeHtml(loss)}</td>
+    <td class="mono"${lossBgStyle(node.lossPct, hasData)}>${escapeHtml(loss)}</td>
     <td class="mono">${escapeHtml(sent)}</td>
-    <td class="mono"${latencyBgStyle(lastRaw, node.status === "timeout")}>${escapeHtml(last)}</td>
-    <td class="mono"${latencyBgStyle(avgRaw)}>${escapeHtml(avg)}</td>
-    <td class="mono"${latencyBgStyle(node.bestRttMs)}>${escapeHtml(best)}</td>
-    <td class="mono"${latencyBgStyle(node.worstRttMs)}>${escapeHtml(worst)}</td>
-    <td class="mono"${stdevBgStyle(node.stdevMs)}>${escapeHtml(stdev)}</td>
-    <td class="block-spark-cell">${sparklineSvg(node.samples)}</td>
+    <td class="mono"${latencyBgStyle(lastRaw, node.status === "timeout", hasData)}>${escapeHtml(last)}</td>
+    <td class="mono"${latencyBgStyle(avgRaw, false, hasData)}>${escapeHtml(avg)}</td>
+    <td class="mono"${latencyBgStyle(node.bestRttMs, false, hasData)}>${escapeHtml(best)}</td>
+    <td class="mono"${latencyBgStyle(node.worstRttMs, false, hasData)}>${escapeHtml(worst)}</td>
+    <td class="mono"${stdevBgStyle(node.stdevMs, hasData)}>${escapeHtml(stdev)}</td>
     <td class="block-mtr-cell"><button type="button" class="block-mtr-btn" data-block-mtr-node="${escapeHtml(node.id || "")}" aria-expanded="false">${escapeHtml(t("blockMtrShow"))}</button></td>
+    <td class="block-spark-cell">${sparkSvg}</td>
   </tr>${inlineMtrRowHtml(node, en)}`;
 }
 
 function metricTableHtml(nodes, data) {
   const en = isEn();
-  const rows = nodes.map((node) => metricNodeRow(node, en)).join("");
-  const noRows = `<tr><td colspan="12" class="card-subtitle">${escapeHtml(t("blockStatusUnknown"))}</td></tr>`;
+  chartDisplayItems = new Map();
+  chartDisplayNodes = new Map(nodes.map((node) => [node.id, node]));
+  const rows = nodes
+    .map((node) => {
+      const view = sparklineView(node.samples, node.id, Boolean(data.denseMode));
+      chartDisplayItems.set(node.id, view.items);
+      return metricNodeRow(node, en, view.svg);
+    })
+    .join("");
+  const noRows = `<tr><td colspan="11" class="card-subtitle">${escapeHtml(t("blockStatusUnknown"))}</td></tr>`;
   return `<div class="table-scroll block-detail-scroll">
     <table class="data-table block-detail-table">
       <thead>
         <tr>
           <th>${escapeHtml(t("blockTableNode"))}</th>
           <th>${escapeHtml(t("blockTableProvider"))}</th>
-          <th>${escapeHtml(t("blockTableStatus"))}</th>
           <th>${escapeHtml(t("blockTableLoss"))}</th>
           <th>${escapeHtml(t("blockTableSent"))}</th>
           <th>${escapeHtml(t("blockTableLast"))}</th>
@@ -514,8 +574,8 @@ function metricTableHtml(nodes, data) {
           <th>${escapeHtml(t("blockTableBest"))}</th>
           <th>${escapeHtml(t("blockTableWorst"))}</th>
           <th>${escapeHtml(t("blockTableStdev"))}</th>
+          <th class="block-mtr-th" id="btn-block-mtr-toggle-all" role="button" tabindex="0" aria-expanded="false">${escapeHtml(t("blockTableMtr"))}<span class="block-mtr-arrow">▾</span></th>
           <th>${escapeHtml(t("blockTableChart"))}</th>
-          <th class="block-mtr-th" id="btn-block-mtr-toggle-all" role="button" tabindex="0" aria-expanded="false">${escapeHtml(t("blockTableMtr"))} <span class="block-mtr-arrow">▾</span></th>
         </tr>
       </thead>
       <tbody>${rows || noRows}</tbody>
@@ -528,7 +588,6 @@ function dnsNodeRow(node, en) {
   return `<tr>
     <td>
       <strong>${escapeHtml(locationLabel(node.location, en))}</strong>
-      <span class="card-subtitle mono" style="font-size:11.5px;margin-left:5px">${escapeHtml(node.id || "")}</span>
     </td>
     <td>${escapeHtml(providerLabel(node.provider, en))}</td>
     <td><span class="status-chip ${statusCls}">${escapeHtml(statusLabel)}</span></td>
@@ -672,8 +731,6 @@ function renderBlockResult(data) {
     ? `${t("blockVerdictDnsDesc")} ${data.dns?.type ? `(${data.dns.type} @ ${data.dns.nameserver})` : ""}`.trim()
     : verdict.desc;
 
-  hideChartTooltip();
-
   // 新结果若换了目标，旧的 MTR 面板关闭，避免张冠李戴
   if (mtrState && mtrState.session) {
     const mtrTarget = data.resolved || data.target || "";
@@ -752,6 +809,8 @@ function renderBlockResult(data) {
       if (typeof prevScrollLefts[idx] === "number") el.scrollLeft = prevScrollLefts[idx];
     });
   }
+  lastChartRenderAt = Date.now();
+  refreshChartHover();
 }
 
 function renderMtrCommandResult(data) {
@@ -1125,7 +1184,7 @@ function renderMtrReportHtml(text) {
   if (!rows.length) {
     return `<pre class="block-mtr-output">${escapeHtml(text)}</pre>`;
   }
-  const headers = ["#", "Host", "Loss%", "Snt", "Last (ms)", "Avg (ms)", "Best (ms)", "Wrst (ms)", "StDev (ms)", "AS", "Name", "PTR"];
+  const headers = ["#", "Host", "Loss%", "Snt", "Last", "Avg", "Best", "Wrst", "StDev", "AS", "Name", "PTR"];
   const head = `<tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
   const num = (v) => {
     const n = Number.parseFloat(String(v == null ? "" : v));
@@ -1590,6 +1649,10 @@ function roundLive2(v) {
   return Math.round(v * 100) / 100;
 }
 
+function roundLive3(v) {
+  return Math.round(v * 1000) / 1000;
+}
+
 function medianLive(values) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -1652,7 +1715,7 @@ function applyLiveRows(live, rows) {
           const ms = result / 1000;
           addLiveRtt(st, ms);
           st.lastRtt = ms;
-          pushLiveSample(st, { t: ts, v: roundLive1(ms) });
+          pushLiveSample(st, { t: ts, v: roundLive2(ms) });
         } else {
           st.lastRtt = null;
         }
@@ -1670,7 +1733,7 @@ function applyLiveRows(live, rows) {
         st.success += 1;
         addLiveRtt(st, ms);
         st.lastRtt = ms;
-        pushLiveSample(st, { t: ts, v: roundLive1(ms) });
+        pushLiveSample(st, { t: ts, v: roundLive2(ms) });
       } else if (result === -2000) {
         st.timeout += 1;
         st.lastRtt = null;
@@ -1705,12 +1768,12 @@ function summarizeLiveNode(live, node) {
     completed,
     sent: completed,
     lossPct: completed > 0 ? roundLive1((timeout / completed) * 100) : null,
-    lastRttMs: typeof st.lastRtt === "number" ? roundLive1(st.lastRtt) : null,
-    avgRttMs: avg !== null ? roundLive1(avg) : null,
-    bestRttMs: typeof st.best === "number" ? roundLive1(st.best) : null,
-    worstRttMs: typeof st.worst === "number" ? roundLive1(st.worst) : null,
+    lastRttMs: typeof st.lastRtt === "number" ? roundLive3(st.lastRtt) : null,
+    avgRttMs: avg !== null ? roundLive2(avg) : null,
+    bestRttMs: typeof st.best === "number" ? roundLive3(st.best) : null,
+    worstRttMs: typeof st.worst === "number" ? roundLive3(st.worst) : null,
     stdevMs: stdev !== null ? roundLive2(stdev) : null,
-    rttMs: avg !== null ? roundLive1(avg) : null,
+    rttMs: avg !== null ? roundLive2(avg) : null,
     samples: st.samples.slice(-MAX_LIVE_SAMPLES),
     text: st.text || "",
   };
@@ -2036,7 +2099,7 @@ function bindResultEvents(box) {
   box.addEventListener("click", (e) => {
     const target = e.target;
     if (!(target instanceof Element)) return;
-    const chartSvg = target.closest(".block-chart-svg");
+    const chartSvg = target.closest(".block-chart-svg, .block-spark");
     if (chartSvg) {
       e.preventDefault();
       const info = findChartSample(chartSvg, e.clientX);
@@ -2085,22 +2148,31 @@ function bindResultEvents(box) {
   box.addEventListener("pointermove", (e) => {
     const target = e.target;
     if (!(target instanceof Element)) {
+      chartHoverPos = null;
       hideChartTooltip();
       return;
     }
-    const svg = target.closest(".block-chart-svg");
+    const svg = target.closest(".block-chart-svg, .block-spark");
     if (!svg) {
+      chartHoverPos = null;
       hideChartTooltip();
       return;
     }
     const info = findChartSample(svg, e.clientX);
     if (!info) {
+      chartHoverPos = null;
       hideChartTooltip();
       return;
     }
+    chartHoverPos = { x: e.clientX, y: e.clientY };
     showChartTooltip(info, e.clientX, e.clientY);
   });
-  box.addEventListener("pointerleave", hideChartTooltip);
+  box.addEventListener("pointerleave", () => {
+    // innerHTML 重建表格时也可能触发 pointerleave；短时间内忽略，保留悬停位置
+    if (Date.now() - lastChartRenderAt < 120) return;
+    chartHoverPos = null;
+    hideChartTooltip();
+  });
   box.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const target = e.target;

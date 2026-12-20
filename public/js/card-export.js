@@ -5,9 +5,9 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang, t } from "./i18n.js?v=869e2d59a8";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=869e2d59a8";
-import { getPurityScoreStyle } from "./utils.js?v=869e2d59a8";
+import { getLang, t } from "./i18n.js?v=2b0873dfaa";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=2b0873dfaa";
+import { getPurityScoreStyle } from "./utils.js?v=2b0873dfaa";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -1115,17 +1115,16 @@ export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
 				{ key: "answer", w: 486, label: t("blockTableDnsResult") },
 			]
 		: [
-				{ key: "node", w: 180, label: t("blockTableNode") },
-				{ key: "provider", w: 110, label: t("blockTableProvider") },
-				{ key: "status", w: 56, label: t("blockTableStatus") },
-				{ key: "loss", w: 56, label: t("blockTableLoss") },
-				{ key: "sent", w: 42, label: t("blockTableSent") },
-				{ key: "last", w: 62, label: t("blockTableLast") },
-				{ key: "avg", w: 62, label: t("blockTableAvg") },
-				{ key: "best", w: 62, label: t("blockTableBest") },
-				{ key: "worst", w: 62, label: t("blockTableWorst") },
-				{ key: "stdev", w: 58, label: t("blockTableStdev") },
-				{ key: "spark", w: 110, label: t("blockTableChart") },
+				{ key: "node", w: 190, label: t("blockTableNode") },
+				{ key: "provider", w: 125, label: t("blockTableProvider") },
+				{ key: "loss", w: 60, label: t("blockTableLoss") },
+				{ key: "sent", w: 45, label: t("blockTableSent") },
+				{ key: "last", w: 65, label: t("blockTableLast") },
+				{ key: "avg", w: 65, label: t("blockTableAvg") },
+				{ key: "best", w: 65, label: t("blockTableBest") },
+				{ key: "worst", w: 65, label: t("blockTableWorst") },
+				{ key: "stdev", w: 60, label: t("blockTableStdev") },
+				{ key: "spark", w: 120, label: t("blockTableChart") },
 			];
 	const colX = [];
 	let accX = innerX;
@@ -1172,13 +1171,10 @@ export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
 			ctx.fillStyle = pal.text;
 			ctx.font = `800 11.5px ${fontUi}`;
 			ctx.fillText(
-				fitText(ctx, captureLocationLabel(node.location, isEn), cols[0].w - 52),
+				fitText(ctx, captureLocationLabel(node.location, isEn), cols[0].w - 16),
 				colX[0] + 8,
 				baseline,
 			);
-			ctx.fillStyle = pal.textFaint;
-			ctx.font = `600 8.5px ${fontMono}`;
-			ctx.fillText(fitText(ctx, node.id || "", 44), colX[0] + cols[0].w - 46, baseline);
 
 			// 运营商 / 云商
 			ctx.fillStyle = pal.textSoft;
@@ -1189,24 +1185,8 @@ export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
 				baseline,
 			);
 
-			// 状态
 			const ok = node.status === "ok";
 			const timeout = node.status === "timeout";
-			const statusText = ok
-				? t("blockStatusReachable")
-				: timeout
-					? t("blockStatusTimeout")
-					: t("blockStatusUnknown");
-			const pillH = 17;
-			drawPill(ctx, colX[2] + 4, midY - pillH / 2 - (rowH >= 34 ? 2 : 0), statusText, {
-				bg: ok ? pal.goodBg : timeout ? pal.badBg : pal.card,
-				line: ok ? pal.goodLine : timeout ? pal.badLine : pal.line,
-				ink: ok ? pal.goodInk : timeout ? pal.badInk : pal.textSoft,
-				font: `700 9px ${fontUi}`,
-				height: pillH,
-				padX: 6,
-				maxW: cols[2].w - 8,
-			});
 
 			if (isDns) {
 				const answer = node.text || "-";
@@ -1230,19 +1210,21 @@ export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
 				return;
 			}
 
+			const valRound = (v, digits) =>
+				typeof v === "number" ? String(Math.round(v * 10 ** digits) / 10 ** digits) : "-";
 			const vals = [
 				(typeof node.lossPct === "number" ? `${node.lossPct}%` : "-"),
 				displayCell(node.sent),
-				msCell(node.lastRttMs),
-				msCell(typeof node.avgRttMs === "number" ? node.avgRttMs : node.rttMs),
-				msCell(node.bestRttMs),
-				msCell(node.worstRttMs),
-				msCell(node.stdevMs),
+				valRound(node.lastRttMs, 3),
+				valRound(typeof node.avgRttMs === "number" ? node.avgRttMs : node.rttMs, 2),
+				valRound(node.bestRttMs, 3),
+				valRound(node.worstRttMs, 3),
+				valRound(node.stdevMs, 2),
 			];
 			ctx.fillStyle = pal.textSoft;
 			ctx.font = `600 10px ${fontMono}`;
 			vals.forEach((value, vi) => {
-				const colIdx = vi + 3;
+				const colIdx = vi + 2;
 				ctx.fillText(
 					fitText(ctx, value, cols[colIdx].w - 10),
 					colX[colIdx] + 6,
@@ -1253,9 +1235,9 @@ export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
 			// 走势
 			drawCaptureSparkline(
 				ctx,
-				colX[10] + 8,
+				colX[9] + 8,
 				ry + 5,
-				cols[10].w - 16,
+				cols[9].w - 16,
 				rowH - 10,
 				node.samples,
 				ok ? pal.blueInk : timeout ? pal.badInk : pal.textFaint,

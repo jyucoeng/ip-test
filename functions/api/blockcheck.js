@@ -336,6 +336,10 @@ function round2(v) {
   return Math.round(v * 100) / 100;
 }
 
+function round3(v) {
+  return Math.round(v * 1000) / 1000;
+}
+
 function nodeSummary(meta, st) {
   const success = st.success || 0;
   const timeout = st.timeout || 0;
@@ -360,12 +364,12 @@ function nodeSummary(meta, st) {
     completed,
     sent: completed,
     lossPct: completed > 0 ? round1((timeout / completed) * 100) : null,
-    lastRttMs: typeof st.lastRtt === "number" ? round1(st.lastRtt) : null,
-    avgRttMs: avg !== null ? round1(avg) : null,
-    bestRttMs: typeof st.best === "number" ? round1(st.best) : null,
-    worstRttMs: typeof st.worst === "number" ? round1(st.worst) : null,
+    lastRttMs: typeof st.lastRtt === "number" ? round3(st.lastRtt) : null,
+    avgRttMs: avg !== null ? round2(avg) : null,
+    bestRttMs: typeof st.best === "number" ? round3(st.best) : null,
+    worstRttMs: typeof st.worst === "number" ? round3(st.worst) : null,
     stdevMs: stdev !== null ? round2(stdev) : null,
-    rttMs: avg !== null ? round1(avg) : null,
+    rttMs: avg !== null ? round2(avg) : null,
     samples: Array.isArray(st.samples) ? st.samples.slice(-80) : [],
     text: st.text || "",
   };
@@ -568,7 +572,7 @@ async function runCheck(parsed, waitUntil, { interval_s = DEFAULT_PING_INTERVAL_
               if (node.best === null || ms < node.best) node.best = ms;
               if (node.worst === null || ms > node.worst) node.worst = ms;
               node.lastRtt = ms;
-              node.samples.push(round1(ms));
+              node.samples.push(round2(ms));
               if (node.samples.length > 80) node.samples.shift();
             } else {
               node.lastRtt = null;
@@ -586,7 +590,7 @@ async function runCheck(parsed, waitUntil, { interval_s = DEFAULT_PING_INTERVAL_
             if (node.best === null || ms < node.best) node.best = ms;
             if (node.worst === null || ms > node.worst) node.worst = ms;
             node.lastRtt = ms;
-            node.samples.push(round1(ms));
+            node.samples.push(round2(ms));
             if (node.samples.length > 80) node.samples.shift();
           }
         } else if (result === -2000) {
