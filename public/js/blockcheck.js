@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=8f26e7fffa";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=8f26e7fffa";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=8f26e7fffa";
+import { getLang, t } from "./i18n.js?v=869e2d59a8";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=869e2d59a8";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=869e2d59a8";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -155,7 +155,7 @@ function verdictMeta(verdict, en = false, mode = "ping") {
 }
 
 function msText(value) {
-  return typeof value === "number" ? `${value} ms` : "-";
+  return typeof value === "number" ? String(value) : "-";
 }
 
 function metricCellStyle(bg, color = "#f5fff5") {
@@ -1125,7 +1125,7 @@ function renderMtrReportHtml(text) {
   if (!rows.length) {
     return `<pre class="block-mtr-output">${escapeHtml(text)}</pre>`;
   }
-  const headers = ["#", "Host", "Loss%", "Snt", "Last", "Avg", "Best", "Wrst", "StDev", "AS", "Name", "PTR"];
+  const headers = ["#", "Host", "Loss%", "Snt", "Last (ms)", "Avg (ms)", "Best (ms)", "Wrst (ms)", "StDev (ms)", "AS", "Name", "PTR"];
   const head = `<tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
   const num = (v) => {
     const n = Number.parseFloat(String(v == null ? "" : v));
