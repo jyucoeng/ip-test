@@ -67,6 +67,11 @@ Cloudflare Pages 会对 `.js` / `.css` 强制返回 `Cache-Control: public, max-
 - 换绑任意 Custom domain 无需改代码：页面与 `/text` 均按当前访问域名动态输出。
 - “IP 墙了没”通过 ping.pe 全球节点做 ICMP / TCP 初筛，约需 8 秒；13 个中国大陆节点全部 100% 丢包且海外可达时判定为被墙（Blocked）；目标禁 ping、限速或只封 TCP 端口时可用 `tcp host:port` 验证端口。页面支持帮助/设置面板、`set interval=… dense_mode=…`、`#/gfw?target=…&interval=…&dense=…` 分享恢复、保存 HTML 快照、Bento 卡片风格的探测结果截图与 MTR 报告截图（可缩放预览/复制/下载 PNG）；节点表按 ping.pe 顺序展示全部节点（海外在前、中国在底）。检测改为与原站一致的单任务持续轮询：`start` 后同一 stream 在页面打开期间按 Interval 持续更新，离开页面才停止；`chart` 使用专用宽幅柱状图（按延迟平方根定高、>450ms 橙色、超时红色满高），悬停显示单次样本、点击复制；MTR 跟随普通 ping 任务同时启动并在后台轮询 MTR 流，点击表头展开全部或行内 show/hide 展开单节点报告时通常已就绪（报告以带表格线的表格展示，Last/Avg/Best/Worst/StDev/Loss 按 ping.pe 原站公式做动态背景着色），另有 `dig` / `bgp` 入口。
 
+## 致谢
+
+- 感谢 [ping.pe](https://ping.pe/) 提供全球 170+ 节点的 ICMP / MTR / TCP / DNS / BGP 探测服务；本项目的「IP 墙了没」功能使用其公开探测结果，并在命令格式、节点表布局、Chart 柱状图与 MTR 交互上参考了 ping.pe 的设计。
+- 本站与 ping.pe 无隶属或合作关系；ping.pe 名称及相关权利归其所有者。
+
 ---
 
 [Demo 站点](https://ip.dingdang.de5.net/)
