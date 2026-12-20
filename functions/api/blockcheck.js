@@ -343,17 +343,16 @@ async function runCheck(target, waitUntil) {
     pingerCount > 0 ? Math.max(0, pingerCount - cnNodes.length) : 0,
   );
 
-  // 6) 判定：中国节点全部超时、海外可达 => 很可能被墙
+  // 6) 判定：中国大陆节点全部 100% 丢包（全部超时）且海外可达 => 被墙（blocked）
+  const cnTotal = cnNodes.length;
+  const cnUnknown = Math.max(0, cnTotal - cnMeasured);
+  const globalReachRatio = globalMeasured > 0 ? globalReachable / globalMeasured : 0;
+  const globallyReachableEnough = globalReachable >= 5 && globalReachRatio >= 0.2;
   let verdict = "unknown";
-  const minCn = Math.min(5, cnNodes.length);
-  if (cnMeasured >= minCn) {
-    if (cnReachable === 0) {
-      verdict = globalReachable > 0 ? "blocked" : "unreachable";
-    } else if (cnTimeout > 0) {
-      verdict = "partial";
-    } else {
-      verdict = "clean";
-    }
+  if (cnReachable > 0) {
+    verdict = cnTimeout > 0 || cnUnknown > 0 ? "partial" : "clean";
+  } else if (cnTotal > 0 && cnTimeout === cnTotal) {
+    verdict = globallyReachableEnough ? "blocked" : "unreachable";
   } else if (cnMeasured === 0 && globalMeasured > 0 && globalReachable === 0) {
     verdict = "unreachable";
   }

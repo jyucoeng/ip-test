@@ -3,8 +3,8 @@
  * 用本站的 lookup-result / lookup-grid / data-table / status-chip 样式渲染结果。
  */
 
-import { getLang, t } from "./i18n.js?v=3c8e77047d";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=3c8e77047d";
+import { getLang, t } from "./i18n.js?v=9d8c7ca411";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=9d8c7ca411";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -49,6 +49,8 @@ function kvHtml(key, value) {
   return `<div class="lookup-kv"><span class="lookup-k">${escapeHtml(key)}</span><span class="lookup-v mono">${escapeHtml(value)}</span></div>`;
 }
 
+const VERDICT_MARKS = { blocked: "墙", partial: "!", clean: "✓", unreachable: "?", unknown: "?" };
+
 function verdictMeta(verdict) {
   const map = {
     blocked: ["danger", "blockVerdictBlocked", "blockVerdictBlockedDesc"],
@@ -58,7 +60,12 @@ function verdictMeta(verdict) {
     unknown: ["neutral", "blockVerdictUnknown", "blockVerdictUnknownDesc"],
   };
   const [cls, labelKey, descKey] = map[verdict] || map.unknown;
-  return { cls, label: t(labelKey), desc: t(descKey) };
+  return {
+    cls,
+    mark: VERDICT_MARKS[verdict] || "?",
+    label: t(labelKey),
+    desc: t(descKey),
+  };
 }
 
 function renderBlockResult(data) {
@@ -124,14 +131,22 @@ function renderBlockResult(data) {
   box.innerHTML = `
     <div class="lookup-result-head">
       <div>
-        <span class="lookup-ip-big">${escapeHtml(data.target || "-")}</span>
+        <div class="block-ip-line">
+          <span class="lookup-ip-big">${escapeHtml(data.target || "-")}</span>
+          <span class="block-verdict-badge is-${verdict.cls}" title="${escapeHtml(verdict.desc)}">
+            <span class="block-verdict-mark">${escapeHtml(verdict.mark)}</span>
+            <span>${escapeHtml(verdict.label)}</span>
+          </span>
+        </div>
         <div class="hero-badges" style="margin-top:8px">
           ${versionTag}
-          <span class="status-chip ${verdict.cls}">${escapeHtml(verdict.label)}</span>
           ${resolvedTag}
         </div>
       </div>
-      <div class="card-subtitle">${escapeHtml(t("blockCheckedAt"))} <span class="mono">${escapeHtml(checkedAt)}</span></div>
+      <div class="lookup-head-actions">
+        <button type="button" id="btn-block-export-card" class="action-chip-btn">${escapeHtml(t("btnExportIpCard"))}</button>
+        <div class="card-subtitle">${escapeHtml(t("blockCheckedAt"))} <span class="mono">${escapeHtml(checkedAt)}</span></div>
+      </div>
     </div>
     <p class="card-subtitle" style="line-height:1.75;margin:0 0 12px">${escapeHtml(verdict.desc)}</p>
     <div class="lookup-grid">
@@ -216,6 +231,10 @@ export function prefillBlockcheckTarget(ip) {
 
 export function rerenderBlockcheck() {
   if (lastResult) renderBlockResult(lastResult);
+}
+
+export function getLastBlockcheck() {
+  return lastResult;
 }
 
 export function initBlockcheckSection() {

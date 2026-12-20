@@ -20,15 +20,15 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=3c8e77047d";
+} from "./ai-cf.js?v=9d8c7ca411";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderDiagnosticCardDataUrl,
-} from "./card-export.js?v=3c8e77047d";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=3c8e77047d";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=3c8e77047d";
-import { runDnsChecks } from "./dns.js?v=3c8e77047d";
+} from "./card-export.js?v=9d8c7ca411";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=9d8c7ca411";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=9d8c7ca411";
+import { runDnsChecks } from "./dns.js?v=9d8c7ca411";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -36,8 +36,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=3c8e77047d";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=3c8e77047d";
+} from "./i18n.js?v=9d8c7ca411";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=9d8c7ca411";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -50,9 +50,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=3c8e77047d";
-import { renderSiteIcon } from "./site-icons.js?v=3c8e77047d";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=3c8e77047d";
+} from "./probe.js?v=9d8c7ca411";
+import { renderSiteIcon } from "./site-icons.js?v=9d8c7ca411";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=9d8c7ca411";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -61,14 +61,15 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=3c8e77047d";
+} from "./utils.js?v=9d8c7ca411";
 import {
+	getLastBlockcheck,
 	initBlockcheckSection,
 	prefillBlockcheckTarget,
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
-} from "./blockcheck.js?v=3c8e77047d";
-import { runWebRtcCheck } from "./webrtc.js?v=3c8e77047d";
+} from "./blockcheck.js?v=9d8c7ca411";
+import { runWebRtcCheck } from "./webrtc.js?v=9d8c7ca411";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -82,7 +83,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=3c8e77047d";
+} from "./whoami.js?v=9d8c7ca411";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -91,7 +92,7 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=3c8e77047d";
+} from "./trace.js?v=9d8c7ca411";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -242,6 +243,7 @@ const state = {
 	traceQuota: null,
 	baseline: null,
 	lastCardDataUrl: "",
+	cardModalContext: null,
 	isRunningCore: false,
 };
 
@@ -2513,7 +2515,7 @@ function renderIpIntelResult(data, rdap) {
 		const txt = buildNqTextReport(data, rdap);
 		copyToClipboard(txt, "NQ Report");
 	});
-	document.getElementById("btn-export-ip-card")?.addEventListener("click", openCardModalAndGenerate);
+	document.getElementById("btn-export-ip-card")?.addEventListener("click", () => openCardModalAndGenerate(null));
 	document.getElementById("btn-toggle-ext-tools")?.addEventListener("click", () => {
 		state.ipIntelExtExpanded = !state.ipIntelExtExpanded;
 		const extra = document.getElementById("ext-tools-extra");
@@ -5102,6 +5104,15 @@ function getCardMaskEnabled() {
 }
 
 function buildCurrentCardDataUrl() {
+	const context = state.cardModalContext;
+	if (context?.intelData) {
+		return renderDiagnosticCardDataUrl({
+			state,
+			maskIp: getCardMaskEnabled(),
+			intelData: context.intelData,
+			blockCheck: context.blockCheck || null,
+		});
+	}
 	return renderDiagnosticCardDataUrl({
 		state,
 		maskIp: getCardMaskEnabled(),
@@ -5131,7 +5142,39 @@ async function copyCurrentCardImage(isAuto = false) {
 	}
 }
 
-function openCardModalAndGenerate() {
+async function openBlockcheckCard() {
+	const bc = getLastBlockcheck();
+	if (!bc || !bc.ok) return;
+	const ip = bc.resolved || bc.target;
+	const langParam = getLang() === "en" ? "en" : "zh";
+	let intel =
+		state.homeIntelCache.get(ip) ||
+		(state.ipIntelLastData?.data?.ip === ip ? state.ipIntelLastData.data : null);
+	if (!intel) {
+		try {
+			const res = await fetchWithTimeout(
+				`/api/ip-intel?target=${encodeURIComponent(ip)}&lang=${langParam}`,
+				{ cache: "no-store" },
+				12000,
+			);
+			const json = await res.json();
+			if (res.ok && json?.ok) {
+				intel = json;
+				state.homeIntelCache.set(ip, intel);
+			}
+		} catch (e) {
+			// 获取失败时提示
+		}
+	}
+	if (!intel) {
+		showToast(t("blockCardNoIntel"));
+		return;
+	}
+	openCardModalAndGenerate({ intelData: intel, blockCheck: bc });
+}
+
+function openCardModalAndGenerate(context = null) {
+	state.cardModalContext = context;
 	const modal = document.getElementById("card-modal");
 	const img = document.getElementById("modal-card-img");
 	const titleEl = document.getElementById("modal-card-title");
@@ -5149,6 +5192,7 @@ function openCardModalAndGenerate() {
 
 function closeCardModal() {
 	document.getElementById("card-modal")?.classList.remove("is-open");
+	state.cardModalContext = null;
 }
 
 function downloadCurrentCard() {
@@ -5642,6 +5686,13 @@ function bindStaticClickHandlers() {
 		});
 	});
 
+	document.addEventListener("click", (e) => {
+		const blockExportBtn = e.target.closest("#btn-block-export-card");
+		if (!blockExportBtn) return;
+		e.preventDefault();
+		void openBlockcheckCard();
+	});
+
 	// 报告导出、卡片弹窗交互（隐私打码 + 缩放拖拽 + 剪贴板）与命令库筛选
 	document.getElementById("btn-copy-report")?.addEventListener("click", () => {
 		const md = buildDiagnosticMarkdown();
@@ -5650,7 +5701,7 @@ function bindStaticClickHandlers() {
 	});
 	document.getElementById("card-mask-ip-toggle")?.addEventListener("change", () => {
 		if (document.getElementById("card-modal")?.classList.contains("is-open")) {
-			openCardModalAndGenerate();
+			openCardModalAndGenerate(state.cardModalContext);
 		}
 	});
 	document.getElementById("btn-close-modal")?.addEventListener("click", closeCardModal);

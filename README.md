@@ -65,7 +65,7 @@ Cloudflare Pages 会对 `.js` / `.css` 强制返回 `Cache-Control: public, max-
 - `/api/status` 一次调用会并发访问 26 个 Statuspage 端点，请在 Cloudflare 子请求限额内使用（已加 60 秒缓存）。
 - 所有分流探测均在浏览器本地发起，服务端只提供聚合查询接口。
 - 换绑任意 Custom domain 无需改代码：页面与 `/text` 均按当前访问域名动态输出。
-- “IP 墙了没”通过 ping.pe 中国节点做 ICMP 初筛，约需 8 秒；目标禁 ping、限速或只封 TCP 端口时不能单凭 ICMP 判定为被墙。
+- “IP 墙了没”通过 ping.pe 中国节点做 ICMP 初筛，约需 8 秒；13 个中国大陆节点全部 100% 丢包且海外可达时判定为被墙（Blocked）；目标禁 ping、限速或只封 TCP 端口时不能单凭 ICMP 判定为被墙。结果里可复用“生成 IP 质量卡片”导出 PNG。
 
 ---
 

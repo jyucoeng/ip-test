@@ -5,8 +5,8 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang } from "./i18n.js?v=3c8e77047d";
-import { getPurityScoreStyle } from "./utils.js?v=3c8e77047d";
+import { getLang } from "./i18n.js?v=9d8c7ca411";
+import { getPurityScoreStyle } from "./utils.js?v=9d8c7ca411";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -145,7 +145,7 @@ function getTypeStyleAndText(typeKey, pal, isEn) {
 /**
  * 渲染同系极简 Bento 风格 IPQuality/NQ 卡片并返回 PNG dataURL (1920×1536)
  */
-export function renderDiagnosticCardDataUrl({ state, maskIp = true }) {
+export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = null, blockCheck = null }) {
 	const W = 960;
 	const H = 768;
 	const scale = 2;
@@ -161,6 +161,7 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true }) {
 	const fontMono = 'Consolas,"SFMono-Regular",Menlo,monospace';
 
 	const data =
+		intelData ||
 		state.ipIntelLastData?.data ||
 		state.homeIntelCache?.get(state.summary.overseasV4) ||
 		state.homeIntelCache?.get(state.edgeProfile?.ip) ||
@@ -217,11 +218,51 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true }) {
 	const useCc = orig.usageCountry || data.countryCode || "-";
 	const regCc = orig.registeredCountry || "-";
 
-	// 极简抬头区：左侧主检 IP + 轻量属性摘要，右侧圆角状态胶囊
+	// 极简抬头区：左侧主检 IP（+ 可选的墙检测徽章）+ 轻量属性摘要，右侧圆角状态胶囊
 	const headerY = pad + 24;
+	const bc = blockCheck && blockCheck.verdict ? blockCheck : null;
+	let bcPill = null;
+	if (bc) {
+		const v = bc.verdict;
+		const style =
+			v === "blocked"
+				? { bg: pal.badBg, line: pal.badLine, ink: pal.badInk }
+				: v === "clean"
+					? { bg: pal.goodBg, line: pal.goodLine, ink: pal.goodInk }
+					: v === "partial"
+						? { bg: pal.warnBg, line: pal.warnLine, ink: pal.warnInk }
+						: { bg: pal.cardSoft, line: pal.line, ink: pal.textSoft };
+		const labels = {
+			blocked: "墙 · Blocked",
+			clean: isEn ? "✓ Not blocked" : "✓ 未被墙",
+			partial: isEn ? "! Partly unreachable" : "! 部分国内节点不通",
+			unreachable: isEn ? "? Inconclusive" : "? 无法判定",
+			unknown: isEn ? "? No usable result" : "? 暂无有效结果",
+		};
+		bcPill = { ...style, text: labels[v] || labels.unknown };
+	}
+	let bcPillW = 0;
+	if (bcPill) {
+		ctx.font = `800 12px ${fontUi}`;
+		bcPillW = Math.min(280, Math.ceil(ctx.measureText(bcPill.text).width + 26));
+	}
 	ctx.fillStyle = pal.text;
 	ctx.font = `800 27px ${fontMono}`;
-	ctx.fillText(fitText(ctx, displayIp, innerW - 230), innerX, headerY + 23);
+	const ipMaxW = Math.max(90, innerW - 230 - (bcPill ? bcPillW + 12 : 0));
+	const ipText = fitText(ctx, displayIp, ipMaxW);
+	ctx.fillText(ipText, innerX, headerY + 23);
+	if (bcPill) {
+		const ipW = ctx.measureText(ipText).width;
+		drawPill(ctx, innerX + ipW + 10, headerY + 4, bcPill.text, {
+			bg: bcPill.bg,
+			line: bcPill.line,
+			ink: bcPill.ink,
+			font: `800 12px ${fontUi}`,
+			height: 26,
+			padX: 12,
+			maxW: 280,
+		});
+	}
 
 	const originTag = orig.isBroadcast
 		? isEn ? `Broadcast (${regCc}→${useCc})` : `广播 IP (${regCc}→${useCc})`
@@ -239,7 +280,13 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true }) {
 	)
 		.slice(0, 2)
 		.join(" · ");
-	const subMeta = [data.version || "IPv4", originTag, dedupGeo || useCc, orig.rir || "", rpkiTag]
+	const cnSummary =
+		bc && bc.cn
+			? isEn
+				? `CN ${bc.cn.reachable ?? 0}/${bc.cn.total ?? 0} reachable`
+				: `大陆可达 ${bc.cn.reachable ?? 0}/${bc.cn.total ?? 0}`
+			: "";
+	const subMeta = [data.version || "IPv4", originTag, dedupGeo || useCc, orig.rir || "", rpkiTag, cnSummary]
 		.filter(Boolean)
 		.join("  ·  ");
 

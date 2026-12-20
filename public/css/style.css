@@ -2277,6 +2277,66 @@ kbd {
 	border-bottom: 1px dashed var(--line);
 }
 
+/* IP 墙了没：IP 后面的墙 / Block 徽章 */
+.block-ip-line {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.block-verdict-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 11px 3px 4px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: var(--surface-soft);
+	color: var(--text-soft);
+	font-size: 13px;
+	font-weight: 800;
+	line-height: 1.25;
+	white-space: nowrap;
+}
+
+.block-verdict-badge .block-verdict-mark {
+	width: 23px;
+	height: 23px;
+	border-radius: 7px;
+	display: grid;
+	place-items: center;
+	font-size: 12.5px;
+	font-weight: 800;
+	border: 1px solid currentColor;
+	background: var(--surface);
+}
+
+.block-verdict-badge.is-danger {
+	background: var(--danger-soft);
+	color: var(--danger);
+	border-color: var(--danger-line);
+	box-shadow: 0 4px 14px rgba(220, 38, 38, 0.14);
+}
+
+.block-verdict-badge.is-warn {
+	background: var(--warn-soft);
+	color: var(--warn-ink);
+	border-color: var(--warn-line);
+}
+
+.block-verdict-badge.is-good {
+	background: var(--good-soft);
+	color: var(--good-ink);
+	border-color: var(--good-line);
+}
+
+.block-verdict-badge.is-neutral {
+	background: var(--surface-soft);
+	color: var(--text-soft);
+	border-color: var(--line2);
+}
+
 .lookup-ip-big {
 	font-family: var(--font-mono);
 	font-size: 22px;
