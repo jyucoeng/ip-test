@@ -8247,3 +8247,16 @@ kbd {
 	border-top-right-radius: 4px;
 	border-bottom-right-radius: 0;
 }
+
+/* IP 墙了没：结果表与下方取证/状态块无缝拼接 */
+.intel-subsection:has(+ .block-evidence) > .block-detail-scroll {
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+	border-bottom-color: transparent;
+}
+
+.intel-subsection + .block-evidence {
+	margin-top: 0;
+	border-top: none;
+	border-radius: 0 0 4px 4px;
+}

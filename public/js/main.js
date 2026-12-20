@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=b6dacec238";
+} from "./ai-cf.js?v=7874d379d4";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=b6dacec238";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=b6dacec238";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=b6dacec238";
-import { runDnsChecks } from "./dns.js?v=b6dacec238";
+} from "./card-export.js?v=7874d379d4";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=7874d379d4";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=7874d379d4";
+import { runDnsChecks } from "./dns.js?v=7874d379d4";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=b6dacec238";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=b6dacec238";
+} from "./i18n.js?v=7874d379d4";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=7874d379d4";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=b6dacec238";
-import { renderSiteIcon } from "./site-icons.js?v=b6dacec238";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=b6dacec238";
+} from "./probe.js?v=7874d379d4";
+import { renderSiteIcon } from "./site-icons.js?v=7874d379d4";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=7874d379d4";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=b6dacec238";
+} from "./utils.js?v=7874d379d4";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=b6dacec238";
-import { runWebRtcCheck } from "./webrtc.js?v=b6dacec238";
+} from "./blockcheck.js?v=7874d379d4";
+import { runWebRtcCheck } from "./webrtc.js?v=7874d379d4";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=b6dacec238";
+} from "./whoami.js?v=7874d379d4";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,7 +96,7 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=b6dacec238";
+} from "./trace.js?v=7874d379d4";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -249,6 +249,7 @@ const state = {
 	baseline: null,
 	lastCardDataUrl: "",
 	cardModalContext: null,
+	cardModalSeq: 0,
 	isRunningCore: false,
 };
 
@@ -5142,22 +5143,19 @@ function cardModalKind() {
 	return "quality";
 }
 
-function cardModalReadyTitle() {
-	const kind = cardModalKind();
+function cardModalReadyTitle(kind = cardModalKind()) {
 	if (kind === "block") return t("blockCaptureReadyTitle");
 	if (kind === "mtr") return t("blockMtrImageReadyTitle");
 	return t("modalCardReadyTitle");
 }
 
-function cardModalCopiedTitle() {
-	const kind = cardModalKind();
+function cardModalCopiedTitle(kind = cardModalKind()) {
 	if (kind === "block") return t("blockCaptureCopiedTitle");
 	if (kind === "mtr") return t("blockMtrImageCopiedTitle");
 	return t("modalCardCopiedTitle");
 }
 
-function cardModalCopiedToast() {
-	const kind = cardModalKind();
+function cardModalCopiedToast(kind = cardModalKind()) {
 	if (kind === "block") return t("blockCaptureCopiedToast");
 	if (kind === "mtr") return t("blockMtrImageCopiedToast");
 	return t("cardCopiedToast");
@@ -5186,15 +5184,23 @@ function buildCurrentCardDataUrl() {
 	});
 }
 
-async function copyCurrentCardImage(isAuto = false) {
+async function copyCurrentCardImage(isAuto = false, seq = state.cardModalSeq) {
+	const mySeq = seq;
+	const kind = cardModalKind();
+	const readyTitle = cardModalReadyTitle(kind);
+	const copiedTitle = cardModalCopiedTitle(kind);
+	const copiedToast = cardModalCopiedToast(kind);
 	const dataUrl = state.lastCardDataUrl || buildCurrentCardDataUrl();
 	state.lastCardDataUrl = dataUrl;
 	const titleEl = document.getElementById("modal-card-title");
 	const copyTextEl = document.getElementById("btn-modal-copy-text");
 	const res = await copyDataUrlImageToClipboard(dataUrl);
 
+	// 弹窗已关闭/已被另一张卡片替换：不要再弹旧提示或改新标题
+	if (mySeq !== state.cardModalSeq) return;
+
 	if (res.ok) {
-		if (titleEl) titleEl.textContent = cardModalCopiedTitle();
+		if (titleEl) titleEl.textContent = copiedTitle;
 		if (!isAuto && copyTextEl) {
 			copyTextEl.textContent = t("btnCopiedCardImg");
 			clearTimeout(copyBtnResetTimer);
@@ -5202,9 +5208,9 @@ async function copyCurrentCardImage(isAuto = false) {
 				if (copyTextEl) copyTextEl.textContent = t("btnCopyCardImg");
 			}, 1800);
 		}
-		showToast(cardModalCopiedToast());
+		showToast(copiedToast);
 	} else {
-		if (titleEl) titleEl.textContent = cardModalReadyTitle();
+		if (titleEl) titleEl.textContent = readyTitle;
 		if (!isAuto) showToast(t("cardCopyFallbackToast"));
 	}
 }
@@ -5217,6 +5223,7 @@ async function openBlockcheckCard() {
 }
 
 function openCardModalAndGenerate(context = null) {
+	const seq = ++state.cardModalSeq;
 	state.cardModalContext = context;
 	const modal = document.getElementById("card-modal");
 	const img = document.getElementById("modal-card-img");
@@ -5230,12 +5237,13 @@ function openCardModalAndGenerate(context = null) {
 	if (copyTextEl) copyTextEl.textContent = t("btnCopyCardImg");
 	setCardZoom(1, true);
 	modal.classList.add("is-open");
-	void copyCurrentCardImage(true);
+	void copyCurrentCardImage(true, seq);
 }
 
 function closeCardModal() {
 	document.getElementById("card-modal")?.classList.remove("is-open");
 	state.cardModalContext = null;
+	state.cardModalSeq += 1;
 }
 
 function downloadCurrentCard() {
