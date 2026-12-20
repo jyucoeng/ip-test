@@ -5,9 +5,9 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang, t } from "./i18n.js?v=6b8915a329";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=6b8915a329";
-import { getPurityScoreStyle } from "./utils.js?v=6b8915a329";
+import { getLang, t } from "./i18n.js?v=8f26e7fffa";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=8f26e7fffa";
+import { getPurityScoreStyle } from "./utils.js?v=8f26e7fffa";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -1003,7 +1003,8 @@ export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
 	if (data.command) tags.push(String(data.command));
 	if (data.version) tags.push(String(data.version));
 	if (isTcp && data.port) tags.push(`port ${data.port}`);
-	if (data.intervalS != null) tags.push(`interval ${data.intervalS}s${data.denseMode ? " · dense" : ""}`);
+	if (data.intervalS != null) tags.push(`interval ${data.intervalS}s`);
+	tags.push(`dense mode: ${data.denseMode ? "yes" : "no"}`);
 	if (data.dns) tags.push(`${data.dns.type || "A"} @ ${data.dns.nameserver || "-"}`);
 	if (data.resolved && data.resolved !== targetRaw) {
 		const res = maskIp ? maskIpForCard(data.resolved, true) : data.resolved;

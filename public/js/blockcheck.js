@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=6b8915a329";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=6b8915a329";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=6b8915a329";
+import { getLang, t } from "./i18n.js?v=8f26e7fffa";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=8f26e7fffa";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=8f26e7fffa";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -645,7 +645,8 @@ function renderBlockResult(data) {
     typeof data.port === "number"
       ? `<span class="summary-tag tone-olive">port ${escapeHtml(String(data.port))}</span>`
       : "";
-  const intervalTag = `<span class="summary-tag tone-olive">interval ${escapeHtml(String(data.intervalS ?? settings.interval))}s${data.denseMode ? " · dense" : ""}</span>`;
+  const intervalTag = `<span class="summary-tag tone-olive">interval ${escapeHtml(String(data.intervalS ?? settings.interval))}s</span>`;
+  const denseTag = `<span class="summary-tag tone-olive">dense mode: ${data.denseMode ? "yes" : "no"}</span>`;
 
   const displayTarget = isTcp && data.port ? `${data.target}:${data.port}` : data.target || "-";
   let tableHtml;
@@ -681,6 +682,9 @@ function renderBlockResult(data) {
     }
   }
 
+  const prevScrollLefts = [...box.querySelectorAll(".table-scroll")].map(
+    (el) => el.scrollLeft,
+  );
   box.hidden = false;
   box.className = "lookup-result";
   box.innerHTML = `
@@ -699,6 +703,7 @@ function renderBlockResult(data) {
           ${portTag}
           ${resolvedTag}
           ${intervalTag}
+          ${denseTag}
         </div>
         ${contextHtml(data.context, data)}
       </div>
@@ -741,6 +746,12 @@ function renderBlockResult(data) {
     mtrInlineSeq += 1;
     if (mtrState?.inline) stopMtrSession({ hide: true, clearInline: false });
   }
+  if (prevScrollLefts.length) {
+    const scrollers = [...box.querySelectorAll(".table-scroll")];
+    scrollers.forEach((el, idx) => {
+      if (typeof prevScrollLefts[idx] === "number") el.scrollLeft = prevScrollLefts[idx];
+    });
+  }
 }
 
 function renderMtrCommandResult(data) {
@@ -754,6 +765,9 @@ function renderMtrCommandResult(data) {
     data.resolved && data.resolved !== data.target
       ? `<span class="summary-tag tone-olive">${escapeHtml(t("blockResolved"))} ${escapeHtml(data.resolved)}</span>`
       : "";
+  const prevScrollLefts = [...box.querySelectorAll(".table-scroll")].map(
+    (el) => el.scrollLeft,
+  );
   box.hidden = false;
   box.className = "lookup-result";
   box.innerHTML = `
@@ -878,62 +892,85 @@ async function copyShareLink() {
   await copyText(buildShareUrl(raw), t("blockLinkCopied"));
 }
 
-function downloadBlockSnapshot() {
+async function downloadBlockSnapshot() {
   const box = document.getElementById("block-result");
   if (!box || !lastResult) return;
-  const clone = box.cloneNode(true);
-  clone.querySelectorAll("button, .block-auto-toggle").forEach((el) => el.remove());
+  const clone = document.documentElement.cloneNode(true);
+
+  // 同步当前 input / checkbox / select 的值（cloneNode 不带实时 value）
+  const origControls = [...document.querySelectorAll("input, textarea, select")];
+  const cloneControls = [...clone.querySelectorAll("input, textarea, select")];
+  origControls.forEach((orig, idx) => {
+    const dup = cloneControls[idx];
+    if (!dup) return;
+    if (orig.tagName === "INPUT") {
+      const type = (orig.getAttribute("type") || "text").toLowerCase();
+      if (type === "checkbox" || type === "radio") {
+        if (orig.checked) dup.setAttribute("checked", "");
+        else dup.removeAttribute("checked");
+      } else {
+        dup.setAttribute("value", orig.value == null ? "" : orig.value);
+      }
+    } else if (orig.tagName === "TEXTAREA") {
+      dup.textContent = orig.value || "";
+    } else if (orig.tagName === "SELECT") {
+      [...orig.options].forEach((opt, optIdx) => {
+        const dupOpt = dup.options[optIdx];
+        if (!dupOpt) return;
+        if (opt.selected) dupOpt.setAttribute("selected", "");
+        else dupOpt.removeAttribute("selected");
+      });
+    }
+  });
+
+  // 内联当前页面用到的外部样式表，离线/单独打开也能保持原样
+  const origStyles = [...document.querySelectorAll('link[rel~="stylesheet"]')];
+  const cloneStyles = [...clone.querySelectorAll('link[rel~="stylesheet"]')];
+  await Promise.all(
+    cloneStyles.map(async (linkEl, idx) => {
+      const orig = origStyles[idx];
+      if (!orig) {
+        linkEl.remove();
+        return;
+      }
+      let css = "";
+      try {
+        const res = await fetch(orig.href, { cache: "force-cache" });
+        if (res.ok) css = await res.text();
+      } catch {
+        // 拉取失败则退回绝对链接
+      }
+      if (!css) {
+        linkEl.setAttribute("href", orig.href);
+        return;
+      }
+      const style = document.createElement("style");
+      style.setAttribute(
+        "data-snapshot-source",
+        orig.getAttribute("href") || orig.href || "",
+      );
+      style.textContent = css;
+      linkEl.replaceWith(style);
+    }),
+  );
+
+  // 静态快照：去掉脚本与动态浮层，保留导航、搜索栏、结果和页脚
+  clone.querySelectorAll("script").forEach((el) => el.remove());
+  ["#card-modal", "#block-chart-tooltip", "#app-toast"].forEach((sel) => {
+    clone.querySelectorAll(sel).forEach((el) => el.remove());
+  });
+
+  const head = clone.querySelector("head");
+  if (head) {
+    const base = document.createElement("base");
+    base.setAttribute("href", `${window.location.origin}/`);
+    head.prepend(base);
+  }
+
   const target = String(lastResult.target || "ip").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 40);
   const now = new Date();
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
-  const html = `<!doctype html>
-<html lang="${isEn() ? "en" : "zh-CN"}">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${escapeHtml(t("blockSnapshotTitle"))} · ${escapeHtml(target)}</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; margin: 32px auto; max-width: 1180px; padding: 0 20px; color: #1f2937; background: #f8fafc; }
-  .card-subtitle { color: #64748b; font-size: 13px; }
-  .lookup-result { background: #fff; border: 1px solid #e2e8f0; border-radius: 13px; padding: 18px; }
-  .lookup-result-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px dashed #e2e8f0; padding-bottom: 12px; margin-bottom: 12px; }
-  .lookup-ip-big { font-family: Consolas, Menlo, monospace; font-size: 22px; font-weight: 800; }
-  .hero-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .summary-tag { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid #cbd5e1; }
-  .block-verdict-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 4px; border-radius: 999px; border: 1px solid #cbd5e1; font-weight: 800; font-size: 13px; }
-  .block-verdict-mark { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 7px; border: 1px solid currentColor; font-size: 12.5px; }
-  .is-danger { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
-  .is-warn { color: #92400e; background: #fffbeb; border-color: #fde68a; }
-  .is-good { color: #166534; background: #f0fdf4; border-color: #bbf7d0; }
-  .is-neutral { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
-  .lookup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 12px 0; }
-  .lookup-kv { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; background: #f8fafc; display: flex; flex-direction: column; gap: 4px; }
-  .lookup-k { font-size: 12px; color: #64748b; }
-  .lookup-v { font-family: Consolas, Menlo, monospace; font-weight: 700; }
-  .table-scroll { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 13px; background: #fff; margin-bottom: 14px; }
-  table.data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-  .data-table th, .data-table td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-  .data-table th { font-size: 12px; color: #64748b; background: #f8fafc; }
-  .mono { font-family: Consolas, Menlo, monospace; }
-  .status-chip { display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid #cbd5e1; }
-  .status-chip.good { color: #166534; background: #f0fdf4; }
-  .status-chip.danger { color: #b91c1c; background: #fef2f2; }
-  .block-spark { width: 90px; height: 24px; color: #2563eb; display: block; }
-  .block-dns-text { margin: 0; white-space: pre-wrap; font-family: Consolas, Menlo, monospace; font-size: 12px; }
-  .block-global-details { margin-bottom: 14px; }
-  .block-global-details summary { cursor: pointer; font-weight: 700; color: #475569; margin-bottom: 8px; }
-  .block-context { margin-top: 8px; line-height: 1.7; }
-  .block-context a { color: #2563eb; }
-  .block-mtr-cell { display: none; }
-  .block-spark-cell { display: none; }
-  .intel-subhead { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
-</style>
-</head>
-<body>
-<h1 style="font-size:18px;margin:0 0 16px">${escapeHtml(t("blockSnapshotTitle"))} · ${escapeHtml(target)}</h1>
-${clone.outerHTML}
-</body>
-</html>`;
+  const html = `<!doctype html>\n${clone.outerHTML}`;
   const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

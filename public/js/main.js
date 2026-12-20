@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=6b8915a329";
+} from "./ai-cf.js?v=8f26e7fffa";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=6b8915a329";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=6b8915a329";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=6b8915a329";
-import { runDnsChecks } from "./dns.js?v=6b8915a329";
+} from "./card-export.js?v=8f26e7fffa";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=8f26e7fffa";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=8f26e7fffa";
+import { runDnsChecks } from "./dns.js?v=8f26e7fffa";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=6b8915a329";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=6b8915a329";
+} from "./i18n.js?v=8f26e7fffa";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=8f26e7fffa";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=6b8915a329";
-import { renderSiteIcon } from "./site-icons.js?v=6b8915a329";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=6b8915a329";
+} from "./probe.js?v=8f26e7fffa";
+import { renderSiteIcon } from "./site-icons.js?v=8f26e7fffa";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=8f26e7fffa";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=6b8915a329";
+} from "./utils.js?v=8f26e7fffa";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=6b8915a329";
-import { runWebRtcCheck } from "./webrtc.js?v=6b8915a329";
+} from "./blockcheck.js?v=8f26e7fffa";
+import { runWebRtcCheck } from "./webrtc.js?v=8f26e7fffa";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=6b8915a329";
+} from "./whoami.js?v=8f26e7fffa";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,7 +96,7 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=6b8915a329";
+} from "./trace.js?v=8f26e7fffa";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
