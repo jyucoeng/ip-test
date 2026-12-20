@@ -20,15 +20,15 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=6137f3487d";
+} from "./ai-cf.js?v=3c8e77047d";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderDiagnosticCardDataUrl,
-} from "./card-export.js?v=6137f3487d";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=6137f3487d";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=6137f3487d";
-import { runDnsChecks } from "./dns.js?v=6137f3487d";
+} from "./card-export.js?v=3c8e77047d";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=3c8e77047d";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=3c8e77047d";
+import { runDnsChecks } from "./dns.js?v=3c8e77047d";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -36,8 +36,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=6137f3487d";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=6137f3487d";
+} from "./i18n.js?v=3c8e77047d";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=3c8e77047d";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -50,9 +50,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=6137f3487d";
-import { renderSiteIcon } from "./site-icons.js?v=6137f3487d";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=6137f3487d";
+} from "./probe.js?v=3c8e77047d";
+import { renderSiteIcon } from "./site-icons.js?v=3c8e77047d";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=3c8e77047d";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -61,8 +61,14 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=6137f3487d";
-import { runWebRtcCheck } from "./webrtc.js?v=6137f3487d";
+} from "./utils.js?v=3c8e77047d";
+import {
+	initBlockcheckSection,
+	prefillBlockcheckTarget,
+	rerenderBlockcheck,
+	runBlockcheckCurrent,
+} from "./blockcheck.js?v=3c8e77047d";
+import { runWebRtcCheck } from "./webrtc.js?v=3c8e77047d";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -76,7 +82,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=6137f3487d";
+} from "./whoami.js?v=3c8e77047d";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -85,13 +91,14 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=6137f3487d";
+} from "./trace.js?v=3c8e77047d";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
 const ROUTES = {
 	"/": "view-home",
 	"/ip": "view-intel",
+	"/gfw": "view-gfw",
 	"/whoami": "view-whoami",
 	"/leak": "view-leak",
 	"/ai": "view-ai",
@@ -109,6 +116,8 @@ const ROUTE_ALIASES = {
 	"/dns": "/leak",
 	"/webrtc": "/leak",
 	"/cdn": "/link",
+	"/block": "/gfw",
+	"/wall": "/gfw",
 };
 
 const NAV_GROUPS = {
@@ -462,6 +471,12 @@ function onEnterRoute(route, param) {
 		return;
 	}
 
+	if (route === "/gfw") {
+		initBlockcheckSection();
+		prefillBlockcheckTarget(getBestPublicIp());
+		return;
+	}
+
 	if (route === "/ai") {
 		if (param === "claude" || param === "gpt" || param === "gemini") {
 			state.aiMode = param;
@@ -746,6 +761,7 @@ function rerenderDynamicLanguageViews() {
 		});
 	}
 	if (state.traceStarted) renderTraceView();
+	rerenderBlockcheck();
 	renderDiagnosticReport();
 }
 
@@ -5327,6 +5343,9 @@ function refreshCurrentView() {
 		}
 		case "/whoami":
 			runWhoamiDiagnostics(true);
+			break;
+		case "/gfw":
+			runBlockcheckCurrent(true);
 			break;
 		case "/trace":
 			startTraceAction();

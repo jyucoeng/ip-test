@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=6137f3487d" />
-    <script src="/vendor/leaflet/leaflet.js?v=6137f3487d"></script>
-    <link rel="stylesheet" href="/css/style.css?v=6137f3487d" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=3c8e77047d" />
+    <script src="/vendor/leaflet/leaflet.js?v=3c8e77047d"></script>
+    <link rel="stylesheet" href="/css/style.css?v=3c8e77047d" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -34,6 +34,10 @@
 
             <a href="#/ip" class="nav-link nav-top-pill" data-route="/ip" data-nav-group="ip">
               <span data-i18n="navIpCheck">IP 体检</span>
+            </a>
+
+            <a href="#/gfw" class="nav-link nav-top-pill" data-route="/gfw" data-nav-group="gfw">
+              <span data-i18n="navBlockShort">IP 墙了没</span>
             </a>
 
             <a href="#/ai" class="nav-link nav-top-pill" data-route="/ai" data-nav-group="ai">
@@ -408,6 +412,48 @@
           <p id="lookup-hint" class="report-hint" hidden data-i18n="lookupHint">
             整合 Scamalytics、ipapi.is、IPinfo、IP2Location、16 路黑名单、RIR 原生/广播判定、多源定位防送中与坐标地图。
           </p>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW: IP 墙了没 (#/gfw) — ping.pe 中国节点 ICMP 被墙初筛
+           ================================================================ -->
+      <section id="view-gfw" class="page-view" hidden aria-label="IP 墙了没">
+        <div class="module-bridge-strip stagger-item" style="--stagger: 0">
+          <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
+          <div class="module-bridge-right">
+            <a href="#/ip" class="action-chip-btn" data-route="/ip" data-i18n="navIpCheck">IP 体检</a>
+          </div>
+        </div>
+        <div class="content-card accent-blue stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="blockPageTitle">IP 墙了没</h2>
+                <div class="card-subtitle" data-i18n="blockPageSub">通过 ping.pe 中国境内节点（腾讯云 / 阿里云 / 电信 / 联通 / 移动）探测目标 IP 的 ICMP 可达性，初筛是否被墙</div>
+              </div>
+            </div>
+            <span class="card-pill tone-blue" data-i18n="blockPill">ping.pe 国内 13 节点</span>
+          </div>
+          <form id="block-form" class="lookup-form" novalidate>
+            <input
+              id="block-input"
+              class="text-input mono"
+              type="text"
+              autocomplete="off"
+              data-i18n-placeholder="blockPlaceholder"
+              placeholder="输入 IP 或域名，例如 1.1.1.1、8.8.8.8 或 github.com"
+            />
+            <button id="btn-block-submit" class="copy-pill-btn" type="submit" data-i18n="blockBtnCheck">开始检测</button>
+          </form>
+          <div class="lookup-presets">
+            <span data-i18n="blockPresets">快捷示例：</span>
+            <button type="button" class="preset-btn" data-block-preset="1.1.1.1">1.1.1.1</button>
+            <button type="button" class="preset-btn" data-block-preset="8.8.8.8">8.8.8.8</button>
+            <button type="button" class="preset-btn" data-block-preset="github.com">github.com</button>
+          </div>
+          <div id="block-result" class="lookup-result" hidden></div>
         </div>
       </section>
 
@@ -1629,6 +1675,6 @@ bash traffic_ctrl.sh req</code>
 
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=6137f3487d"></script>
+    <script type="module" src="/js/main.js?v=3c8e77047d"></script>
 </body>
 </html>

@@ -5,8 +5,8 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang } from "./i18n.js?v=6137f3487d";
-import { getPurityScoreStyle } from "./utils.js?v=6137f3487d";
+import { getLang } from "./i18n.js?v=3c8e77047d";
+import { getPurityScoreStyle } from "./utils.js?v=3c8e77047d";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();

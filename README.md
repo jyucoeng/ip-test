@@ -6,7 +6,7 @@
 
 `public/` 下的前端结构：
 
-- `public/index.html`：单页应用（Hash 路由：#/、#/ip、#/ai、#/link、#/whoami、#/leak、#/trace、#/cloudflare、#/cloud、#/status、#/whois、#/tools 等）
+- `public/index.html`：单页应用（Hash 路由：#/、#/ip、#/gfw、#/ai、#/link、#/whoami、#/leak、#/trace、#/cloudflare、#/cloud、#/status、#/whois、#/tools 等）
 - `public/css/style.css`：完整样式（浅色主题 `data-theme="light"` / `data-skin="plus"`）
 - `public/js/main.js` + 14 个 ES module：`ai-cf.js`、`card-export.js`、`cdn.js`、`cloud-regions.js`、`dns.js`、`i18n.js`、`ip.js`、`probe.js`、`site-icons.js`、`split-matrix.js`、`trace.js`、`utils.js`、`webrtc.js`、`whoami.js`
 - `public/vendor/leaflet/`：Leaflet 地图样式与脚本
@@ -25,6 +25,7 @@
 | `/api/rdap` | `functions/api/rdap.js` | IP / 域名 RDAP 注册信息（rdap.org，失败回退 RIR / Verisign） |
 | `/api/ping` | `functions/api/ping.js` | 双层 RTT 探测（serverTimeMs / 协议 / 边缘握手 RTT） |
 | `/api/status` | `functions/api/status.js` | 26 家官方服务状态（Statuspage API，60 秒缓存，`?fresh=1` 绕过） |
+| `/api/blockcheck` | `functions/api/blockcheck.js` | IP 墙了没：通过 ping.pe 中国节点做 ICMP 可达性初筛（约 8 秒，60 秒缓存） |
 | `/ip` | `functions/ip.js` | 纯文本出口 IP |
 | `/json` | `functions/json.js` | 结构化出口 JSON |
 | `/text` | `functions/text.js` | 终端文本报告 |
@@ -64,6 +65,7 @@ Cloudflare Pages 会对 `.js` / `.css` 强制返回 `Cache-Control: public, max-
 - `/api/status` 一次调用会并发访问 26 个 Statuspage 端点，请在 Cloudflare 子请求限额内使用（已加 60 秒缓存）。
 - 所有分流探测均在浏览器本地发起，服务端只提供聚合查询接口。
 - 换绑任意 Custom domain 无需改代码：页面与 `/text` 均按当前访问域名动态输出。
+- “IP 墙了没”通过 ping.pe 中国节点做 ICMP 初筛，约需 8 秒；目标禁 ping、限速或只封 TCP 端口时不能单凭 ICMP 判定为被墙。
 
 ---
 
