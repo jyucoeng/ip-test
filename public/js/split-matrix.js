@@ -5,8 +5,8 @@
  * 并去重汇总后通过同源 /api/geoip-batch 一次补全归属地与 ASN。
  */
 
-import { getLang, inferCountryCode } from "./i18n.js?v=9d8c7ca411";
-import { fetchWithTimeout } from "./utils.js?v=9d8c7ca411";
+import { getLang, inferCountryCode } from "./i18n.js?v=6b8915a329";
+import { fetchWithTimeout } from "./utils.js?v=6b8915a329";
 
 export const SPLIT_GROUPS = [
 	{ id: "all", labelZh: "全部站点", labelEn: "All" },

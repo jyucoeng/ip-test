@@ -25,7 +25,7 @@
 | `/api/rdap` | `functions/api/rdap.js` | IP / 域名 RDAP 注册信息（rdap.org，失败回退 RIR / Verisign） |
 | `/api/ping` | `functions/api/ping.js` | 双层 RTT 探测（serverTimeMs / 协议 / 边缘握手 RTT） |
 | `/api/status` | `functions/api/status.js` | 26 家官方服务状态（Statuspage API，60 秒缓存，`?fresh=1` 绕过） |
-| `/api/blockcheck` | `functions/api/blockcheck.js` | IP 墙了没：通过 ping.pe 中国节点做 ICMP 可达性初筛（约 8 秒，60 秒缓存） |
+| `/api/blockcheck` | `functions/api/blockcheck.js` | IP 墙了没：ping.pe 全球节点探测；支持 `ping` / `ping6` / `chart` / `tcp` / `port` / `tcp6` / `dig` 等命令与 `interval` 2–60 / `dense`；长任务接口 `action=start` → 同一 stream 持续 `pingPoll` → `taskStop`，另有 MTR 流 `action=mtrPoll` / `mtrStop` |
 | `/ip` | `functions/ip.js` | 纯文本出口 IP |
 | `/json` | `functions/json.js` | 结构化出口 JSON |
 | `/text` | `functions/text.js` | 终端文本报告 |
@@ -65,7 +65,7 @@ Cloudflare Pages 会对 `.js` / `.css` 强制返回 `Cache-Control: public, max-
 - `/api/status` 一次调用会并发访问 26 个 Statuspage 端点，请在 Cloudflare 子请求限额内使用（已加 60 秒缓存）。
 - 所有分流探测均在浏览器本地发起，服务端只提供聚合查询接口。
 - 换绑任意 Custom domain 无需改代码：页面与 `/text` 均按当前访问域名动态输出。
-- “IP 墙了没”通过 ping.pe 中国节点做 ICMP 初筛，约需 8 秒；13 个中国大陆节点全部 100% 丢包且海外可达时判定为被墙（Blocked）；目标禁 ping、限速或只封 TCP 端口时不能单凭 ICMP 判定为被墙。结果里可复用“生成 IP 质量卡片”导出 PNG。
+- “IP 墙了没”通过 ping.pe 全球节点做 ICMP / TCP 初筛，约需 8 秒；13 个中国大陆节点全部 100% 丢包且海外可达时判定为被墙（Blocked）；目标禁 ping、限速或只封 TCP 端口时可用 `tcp host:port` 验证端口。页面支持帮助/设置面板、`set interval=… dense_mode=…`、`#/gfw?target=…&interval=…&dense=…` 分享恢复、保存 HTML 快照、Bento 卡片风格的探测结果截图与 MTR 报告截图（可缩放预览/复制/下载 PNG）；节点表按 ping.pe 顺序展示全部节点（海外在前、中国在底）。检测改为与原站一致的单任务持续轮询：`start` 后同一 stream 在页面打开期间按 Interval 持续更新，离开页面才停止；`chart` 使用专用宽幅柱状图（按延迟平方根定高、>450ms 橙色、超时红色满高），悬停显示单次样本、点击复制；MTR 跟随普通 ping 任务同时启动并在后台轮询 MTR 流，点击表头展开全部或行内 show/hide 展开单节点报告时通常已就绪（报告以带表格线的表格展示，Last/Avg/Best/Worst/StDev/Loss 按 ping.pe 原站公式做动态背景着色），另有 `dig` / `bgp` 入口。
 
 ---
 

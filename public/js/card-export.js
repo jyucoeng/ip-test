@@ -5,8 +5,9 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang } from "./i18n.js?v=9d8c7ca411";
-import { getPurityScoreStyle } from "./utils.js?v=9d8c7ca411";
+import { getLang, t } from "./i18n.js?v=6b8915a329";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=6b8915a329";
+import { getPurityScoreStyle } from "./utils.js?v=6b8915a329";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -232,13 +233,22 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 					: v === "partial"
 						? { bg: pal.warnBg, line: pal.warnLine, ink: pal.warnInk }
 						: { bg: pal.cardSoft, line: pal.line, ink: pal.textSoft };
-		const labels = {
-			blocked: "墙 · Blocked",
-			clean: isEn ? "✓ Not blocked" : "✓ 未被墙",
-			partial: isEn ? "! Partly unreachable" : "! 部分国内节点不通",
-			unreachable: isEn ? "? Inconclusive" : "? 无法判定",
-			unknown: isEn ? "? No usable result" : "? 暂无有效结果",
-		};
+		const isTcp = bc.mode === "tcp";
+		const labels = isTcp
+			? {
+					blocked: isEn ? "X · Port blocked" : "× · 端口不可达",
+					clean: isEn ? "✓ Port open" : "✓ 端口可达",
+					partial: isEn ? "! Partly unreachable" : "! 部分节点端口不通",
+					unreachable: isEn ? "? Port unreachable" : "? 端口不可达",
+					unknown: isEn ? "? No usable result" : "? 暂无有效结果",
+				}
+			: {
+					blocked: isEn ? "B · Blocked" : "墙 · IP 已被墙",
+					clean: isEn ? "✓ Not blocked" : "✓ 未被墙",
+					partial: isEn ? "! Partly unreachable" : "! 部分国内节点不通",
+					unreachable: isEn ? "? Inconclusive" : "? 无法判定",
+					unknown: isEn ? "? No usable result" : "? 暂无有效结果",
+				};
 		bcPill = { ...style, text: labels[v] || labels.unknown };
 	}
 	let bcPillW = 0;
@@ -712,6 +722,661 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 	ctx.font = `600 11.5px ${fontUi}`;
 	ctx.fillText(part3, startX + w1 + w2, footerY);
 
+	return canvas.toDataURL("image/png");
+}
+
+/* -------------------------------------------------------------------------- */
+/* IP 墙了没：探测结果截图 / MTR 报告截图（沿用同一套 Bento 卡片视觉）             */
+/* -------------------------------------------------------------------------- */
+
+const CAPTURE_CITY_ZH = {
+	Chengdu: "成都",
+	Chongqing: "重庆",
+	Guangzhou: "广州",
+	Nanjing: "南京",
+	Jiangsu: "江苏",
+	Lishui: "丽水",
+	Qingdao: "青岛",
+	Shanghai: "上海",
+};
+
+const CAPTURE_PROVIDER_ZH = {
+	Tencent: "腾讯云",
+	Aliyun: "阿里云",
+	"China Telecom": "中国电信",
+	"China Unicom": "中国联通",
+	"China Mobile": "中国移动",
+};
+
+function captureLocationLabel(location, isEn) {
+	return formatNodeLocation(location, isEn);
+}
+
+function captureProviderLabel(provider, isEn) {
+	return formatNodeProvider(provider, isEn);
+}
+
+function wrapCanvasLines(ctx, text, maxWidth) {
+	const out = [];
+	const lines = String(text == null ? "" : text).split(/\r?\n/);
+	for (const raw of lines) {
+		if (!raw) {
+			out.push("");
+			continue;
+		}
+		let current = "";
+		for (const ch of raw) {
+			if (current && ctx.measureText(current + ch).width > maxWidth) {
+				out.push(current);
+				current = ch;
+			} else {
+				current += ch;
+			}
+		}
+		out.push(current);
+	}
+	return out;
+}
+
+function drawCaptureSparkline(ctx, x, y, w, h, samples, color) {
+	const vals = (Array.isArray(samples) ? samples : []).map((item) => {
+		if (typeof item === "number") return item;
+		if (item && typeof item === "object" && typeof item.v === "number") return item.v;
+		return null;
+	});
+	const points = vals.map((v, i) => ({ v, i })).filter((p) => p.v !== null);
+	if (!points.length) return;
+	const min = Math.min(...points.map((p) => p.v));
+	const max = Math.max(...points.map((p) => p.v));
+	const range = max - min;
+	const step = vals.length > 1 ? w / (vals.length - 1) : 0;
+	const yOf = (v) => (range === 0 ? y + h / 2 : y + 2 + (1 - (v - min) / range) * (h - 4));
+	ctx.save();
+	ctx.strokeStyle = color;
+	ctx.lineWidth = 1.4;
+	ctx.lineJoin = "round";
+	ctx.lineCap = "round";
+	ctx.beginPath();
+	if (points.length === 1) {
+		const py = yOf(points[0].v);
+		ctx.moveTo(x, py);
+		ctx.lineTo(x + w, py);
+	} else {
+		let started = false;
+		for (let i = 0; i < vals.length; i += 1) {
+			const v = vals[i];
+			if (v === null) {
+				started = false;
+				continue;
+			}
+			const px = x + step * i;
+			const py = yOf(v);
+			if (!started) {
+				ctx.moveTo(px, py);
+				started = true;
+			} else {
+				ctx.lineTo(px, py);
+			}
+		}
+	}
+	ctx.stroke();
+	ctx.restore();
+}
+
+function drawCaptureFooter(ctx, W, H, pad, pal, isEn, maskIp, dateStr, host, fontUi) {
+	const part1 = isEn ? "Dingdang × IP Test  ·  " : "叮当 × IP Test  ·  ";
+	const part2 = host || "";
+	const part3 = isEn
+		? `  ·  ${maskIp ? "Privacy Masked" : "Full View"}  ·  ${dateStr}`
+		: `  ·  ${maskIp ? "隐私打码" : "原文展示"}  ·  截图日 ${dateStr}`;
+	const footerY = H - pad - 14;
+	ctx.font = `600 11.5px ${fontUi}`;
+	const w1 = ctx.measureText(part1).width;
+	ctx.font = `700 11.5px ${fontUi}`;
+	const w2 = ctx.measureText(part2).width;
+	ctx.font = `600 11.5px ${fontUi}`;
+	const w3 = ctx.measureText(part3).width;
+	const startX = (W - (w1 + w2 + w3)) / 2;
+
+	ctx.textAlign = "left";
+	ctx.textBaseline = "alphabetic";
+	ctx.fillStyle = pal.textFaint;
+	ctx.font = `600 11.5px ${fontUi}`;
+	ctx.fillText(part1, startX, footerY);
+	ctx.fillStyle = pal.accent;
+	ctx.font = `700 11.5px ${fontUi}`;
+	ctx.fillText(part2, startX + w1, footerY);
+	ctx.fillStyle = pal.textFaint;
+	ctx.font = `600 11.5px ${fontUi}`;
+	ctx.fillText(part3, startX + w1 + w2, footerY);
+}
+
+function drawCapturePrivacyPill(ctx, x, y, pal, isEn, maskIp, fontUi) {
+	const text = isEn
+		? maskIp
+			? "Privacy masked"
+			: "Full IP"
+		: maskIp
+			? "已隐私打码"
+			: "完整 IP";
+	ctx.font = `700 10.5px ${fontUi}`;
+	const maxW = 150;
+	const w = Math.min(maxW, Math.ceil(ctx.measureText(text).width + 20));
+	drawPill(ctx, x + maxW - w, y, text, {
+		bg: maskIp ? pal.oliveBg : pal.warnBg,
+		line: maskIp ? pal.oliveLine : pal.warnLine,
+		ink: maskIp ? pal.oliveInk : pal.warnInk,
+		font: `700 10.5px ${fontUi}`,
+		height: 22,
+		padX: 10,
+		maxW,
+	});
+	return w;
+}
+
+function captureVerdict(data, isEn, pal) {
+	const mode = data.mode || "ping";
+	const verdict = data.verdict || "unknown";
+	if (mode === "dns") {
+		return {
+			mark: "D",
+			label: t("blockVerdictDns"),
+			bg: pal.blueBg,
+			line: pal.blueLine,
+			ink: pal.blueInk,
+		};
+	}
+	const isTcp = mode === "tcp";
+	const labels = isTcp
+		? {
+				blocked: t("blockVerdictTcpBlocked"),
+				clean: t("blockVerdictTcpOpen"),
+				partial: t("blockVerdictTcpPartial"),
+				unreachable: t("blockVerdictTcpUnreachable"),
+				unknown: t("blockVerdictTcpUnknown"),
+			}
+		: {
+				blocked: t("blockVerdictBlocked"),
+				clean: t("blockVerdictClean"),
+				partial: t("blockVerdictPartial"),
+				unreachable: t("blockVerdictUnreachable"),
+				unknown: t("blockVerdictUnknown"),
+			};
+	const style =
+		verdict === "blocked"
+			? { bg: pal.badBg, line: pal.badLine, ink: pal.badInk }
+			: verdict === "clean"
+				? { bg: pal.goodBg, line: pal.goodLine, ink: pal.goodInk }
+				: verdict === "partial"
+					? { bg: pal.warnBg, line: pal.warnLine, ink: pal.warnInk }
+					: { bg: pal.cardSoft, line: pal.line, ink: pal.textSoft };
+	let mark;
+	if (isTcp) {
+		mark = verdict === "blocked" ? (isEn ? "X" : "×") : verdict === "clean" ? "✓" : verdict === "partial" ? "!" : "?";
+	} else {
+		mark = verdict === "blocked" ? (isEn ? "B" : "墙") : verdict === "clean" ? "✓" : verdict === "partial" ? "!" : "?";
+	}
+	return { mark, label: labels[verdict] || labels.unknown, ...style };
+}
+
+function captureTimeText(iso, isEn) {
+	const d = iso ? new Date(iso) : new Date();
+	if (Number.isNaN(d.getTime())) return "-";
+	return d.toLocaleString(isEn ? "en-US" : "zh-CN", { hour12: false });
+}
+
+/**
+ * 渲染「IP 墙了没」探测结果截图：同系 Bento 卡片风格，包含判定、汇总指标、中国节点明细与走势，
+ * 可在弹窗里缩放预览、复制或下载 PNG。隐私打码规则与 IP 质量卡片一致。
+ */
+export function renderBlockCaptureDataUrl({ data, maskIp = true }) {
+	const W = 960;
+	const mode = data.mode || "ping";
+	const isDns = mode === "dns";
+	const H = isDns ? 860 : 760;
+	const scale = 2;
+	const canvas = document.createElement("canvas");
+	canvas.width = W * scale;
+	canvas.height = H * scale;
+	const ctx = canvas.getContext("2d");
+	ctx.scale(scale, scale);
+
+	const pal = getThemePalette();
+	const isEn = getLang() === "en";
+	const fontUi = '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+	const fontMono = 'Consolas,"SFMono-Regular",Menlo,monospace';
+	const isTcp = mode === "tcp";
+	const cn = data.cn || {};
+	const global = data.global || {};
+
+	ctx.fillStyle = pal.bg;
+	ctx.fillRect(0, 0, W, H);
+	const pad = 24;
+	const cardW = W - pad * 2;
+	const cardH = H - pad * 2;
+	drawRoundedRect(ctx, pad, pad, cardW, cardH, 18);
+	ctx.fillStyle = pal.card;
+	ctx.fill();
+	ctx.strokeStyle = pal.line;
+	ctx.lineWidth = 1.5;
+	ctx.stroke();
+	ctx.save();
+	drawRoundedRect(ctx, pad, pad, cardW, cardH, 18);
+	ctx.clip();
+	ctx.fillStyle = pal.accent;
+	ctx.fillRect(pad, pad, cardW, 5);
+	ctx.restore();
+
+	const innerX = pad + 26;
+	const innerW = cardW - 56;
+
+	// 抬头
+	ctx.fillStyle = pal.textFaint;
+	ctx.font = `700 11.5px ${fontUi}`;
+	ctx.fillText(t("blockPageTitle"), innerX, pad + 30);
+	drawCapturePrivacyPill(ctx, innerX + innerW - 150, pad + 16, pal, isEn, maskIp, fontUi);
+
+	const badge = captureVerdict(data, isEn, pal);
+	const badgeText = `${badge.mark} · ${badge.label}`;
+	ctx.font = `800 12.5px ${fontUi}`;
+	const badgeW = Math.min(280, Math.ceil(ctx.measureText(badgeText).width + 24));
+	drawPill(ctx, innerX + innerW - badgeW, 70, badgeText, {
+		bg: badge.bg,
+		line: badge.line,
+		ink: badge.ink,
+		font: `800 12.5px ${fontUi}`,
+		height: 28,
+		padX: 12,
+		maxW: 280,
+	});
+
+	const targetRaw = data.target || data.host || "-";
+	const maskedTarget = maskIp ? maskIpForCard(targetRaw, true) : targetRaw;
+	const displayTarget = isTcp && data.port ? `${maskedTarget}:${data.port}` : maskedTarget;
+	ctx.fillStyle = pal.text;
+	ctx.font = `800 27px ${fontMono}`;
+	ctx.fillText(fitText(ctx, displayTarget, innerW - badgeW - 16), innerX, 93);
+
+	// 命令 / 版本 / 端口 / 设置 / 解析 等标签
+	let tagX = innerX;
+	const tags = [];
+	if (data.command) tags.push(String(data.command));
+	if (data.version) tags.push(String(data.version));
+	if (isTcp && data.port) tags.push(`port ${data.port}`);
+	if (data.intervalS != null) tags.push(`interval ${data.intervalS}s${data.denseMode ? " · dense" : ""}`);
+	if (data.dns) tags.push(`${data.dns.type || "A"} @ ${data.dns.nameserver || "-"}`);
+	if (data.resolved && data.resolved !== targetRaw) {
+		const res = maskIp ? maskIpForCard(data.resolved, true) : data.resolved;
+		tags.push(`${t("blockResolved")} ${res}`);
+	}
+	for (const tag of tags) {
+		ctx.font = `700 10.5px ${fontUi}`;
+		const maxTagW = Math.min(190, Math.ceil(ctx.measureText(tag).width + 18));
+		if (tagX + maxTagW > innerX + innerW) break;
+		const used = drawPill(ctx, tagX, 108, tag, {
+			bg: pal.blueBg,
+			line: pal.blueLine,
+			ink: pal.blueInk,
+			font: `700 10.5px ${fontUi}`,
+			height: 21,
+			padX: 9,
+			maxW: 190,
+		});
+		tagX += used + 6;
+	}
+
+	const c = data.context || {};
+	const contextParts = [];
+	if (c.allocation) contextParts.push(c.allocation);
+	if (c.asn) contextParts.push(`${c.asn}${c.asName ? ` ${c.asName}` : ""}`);
+	if (c.country) contextParts.push(c.country);
+	if (c.tag) contextParts.push(`[${c.tag}]`);
+	ctx.fillStyle = pal.textSoft;
+	ctx.font = `600 11px ${fontUi}`;
+	ctx.fillText(fitText(ctx, contextParts.join("  ·  ") || "-", innerW), innerX, 151);
+
+	// 汇总指标
+	const cnReach = Number(cn.reachable) || 0;
+	const cnTimeout = Number(cn.timeout) || 0;
+	const cnTotal = Number(cn.total) || 0;
+	const globalReach = Number(global.reachable) || 0;
+	const globalTimeout = Number(global.timeout) || 0;
+	const globalTotal = Number(global.total) || 0;
+	const globalMedian =
+		typeof global.medianRttMs === "number" ? `${global.medianRttMs} ms` : "-";
+	const elapsed =
+		typeof data.elapsedMs === "number" ? `${(data.elapsedMs / 1000).toFixed(1)} s` : "-";
+	const metrics = [
+		[t("blockStatCnReach"), `${cnReach}/${cnTotal}`, cnReach > 0 ? pal.goodInk : cnTimeout > 0 ? pal.badInk : pal.textSoft],
+		[t("blockStatCnTimeout"), `${cnTimeout}/${cnTotal}`, cnTimeout > 0 ? pal.badInk : pal.goodInk],
+		[t("blockStatGlobalReach"), `${globalReach}/${globalTotal}`, globalReach > 0 ? pal.goodInk : pal.textSoft],
+		[t("blockStatGlobalTimeout"), `${globalTimeout}/${globalTotal}`, globalTimeout > 0 ? pal.warnInk : pal.goodInk],
+		[t("blockStatMedianRtt"), isDns ? "-" : globalMedian, pal.text],
+		[t("blockStatElapsed"), elapsed, pal.text],
+	];
+	const mGap = 8;
+	const mW = (innerW - mGap * 5) / 6;
+	const mY = 165;
+	const mH = 56;
+	metrics.forEach(([label, value, color], idx) => {
+		const mx = innerX + idx * (mW + mGap);
+		drawRoundedRect(ctx, mx, mY, mW, mH, 10);
+		ctx.fillStyle = pal.cardSoft;
+		ctx.fill();
+		ctx.strokeStyle = pal.line;
+		ctx.lineWidth = 1;
+		ctx.stroke();
+		ctx.fillStyle = pal.textSoft;
+		ctx.font = `700 10px ${fontUi}`;
+		ctx.fillText(fitText(ctx, label, mW - 16), mx + 9, mY + 17);
+		ctx.fillStyle = color;
+		ctx.font = `800 14px ${fontMono}`;
+		ctx.fillText(fitText(ctx, value, mW - 16), mx + 9, mY + 39);
+	});
+
+	// 中国节点明细
+	ctx.fillStyle = pal.text;
+	ctx.font = `800 13px ${fontUi}`;
+	ctx.fillText(isDns ? t("blockDnsTableTitle") : t("blockTableTitle"), innerX, 248);
+	const countText = `${cnReach}/${cnTotal}`;
+	ctx.font = `700 11px ${fontMono}`;
+	const countW = Math.min(120, Math.ceil(ctx.measureText(countText).width + 18));
+	drawPill(ctx, innerX + innerW - countW, 233, countText, {
+		bg: cnReach === 0 && cnTimeout > 0 ? pal.badBg : pal.cardSoft,
+		line: cnReach === 0 && cnTimeout > 0 ? pal.badLine : pal.line,
+		ink: cnReach === 0 && cnTimeout > 0 ? pal.badInk : pal.textSoft,
+		font: `700 11px ${fontMono}`,
+		height: 22,
+		padX: 9,
+		maxW: 120,
+	});
+
+	const tableTop = 258;
+	const headerH = 26;
+	const rowH = isDns ? 34 : 26;
+	const tableMaxBottom = H - 100;
+	const maxRows = Math.max(1, Math.floor((tableMaxBottom - tableTop - headerH) / rowH));
+	const cnNodes = Array.isArray(cn.nodes) ? cn.nodes.slice(0, maxRows) : [];
+	const tableH = headerH + Math.max(1, cnNodes.length) * rowH;
+
+	drawRoundedRect(ctx, innerX, tableTop, innerW, tableH, 10);
+	ctx.fillStyle = pal.cardSoft;
+	ctx.fill();
+	ctx.strokeStyle = pal.line;
+	ctx.lineWidth = 1;
+	ctx.stroke();
+
+	const cols = isDns
+		? [
+				{ key: "node", w: 190, label: t("blockTableNode") },
+				{ key: "provider", w: 120, label: t("blockTableProvider") },
+				{ key: "status", w: 64, label: t("blockTableStatus") },
+				{ key: "answer", w: 486, label: t("blockTableDnsResult") },
+			]
+		: [
+				{ key: "node", w: 180, label: t("blockTableNode") },
+				{ key: "provider", w: 110, label: t("blockTableProvider") },
+				{ key: "status", w: 56, label: t("blockTableStatus") },
+				{ key: "loss", w: 56, label: t("blockTableLoss") },
+				{ key: "sent", w: 42, label: t("blockTableSent") },
+				{ key: "last", w: 62, label: t("blockTableLast") },
+				{ key: "avg", w: 62, label: t("blockTableAvg") },
+				{ key: "best", w: 62, label: t("blockTableBest") },
+				{ key: "worst", w: 62, label: t("blockTableWorst") },
+				{ key: "stdev", w: 58, label: t("blockTableStdev") },
+				{ key: "spark", w: 110, label: t("blockTableChart") },
+			];
+	const colX = [];
+	let accX = innerX;
+	for (const col of cols) {
+		colX.push(accX);
+		accX += col.w;
+	}
+
+	// 表头
+	ctx.fillStyle = pal.textSoft;
+	ctx.font = `700 10px ${fontUi}`;
+	cols.forEach((col, idx) => {
+		ctx.fillText(fitText(ctx, col.label, col.w - 14), colX[idx] + 8, tableTop + 17);
+	});
+	ctx.strokeStyle = pal.line;
+	ctx.lineWidth = 1;
+	ctx.beginPath();
+	ctx.moveTo(innerX + 8, tableTop + headerH);
+	ctx.lineTo(innerX + innerW - 8, tableTop + headerH);
+	ctx.stroke();
+
+	const displayCell = (text) =>
+		typeof text === "number" ? `${text}` : text == null || text === "" ? "-" : String(text);
+	const msCell = (v) => (typeof v === "number" ? `${v} ms` : "-");
+
+	if (!cnNodes.length) {
+		ctx.fillStyle = pal.textFaint;
+		ctx.font = `600 11px ${fontUi}`;
+		ctx.fillText(t("blockStatusUnknown"), innerX + 12, tableTop + headerH + 18);
+	} else {
+		cnNodes.forEach((node, rowIdx) => {
+			const ry = tableTop + headerH + rowIdx * rowH;
+			if (rowIdx > 0) {
+				ctx.strokeStyle = pal.line;
+				ctx.beginPath();
+				ctx.moveTo(innerX + 8, ry);
+				ctx.lineTo(innerX + innerW - 8, ry);
+				ctx.stroke();
+			}
+			const midY = ry + rowH / 2;
+			const baseline = rowH >= 34 ? ry + 14 : ry + rowH / 2 + 4;
+
+			// 节点
+			ctx.fillStyle = pal.text;
+			ctx.font = `800 11.5px ${fontUi}`;
+			ctx.fillText(
+				fitText(ctx, captureLocationLabel(node.location, isEn), cols[0].w - 52),
+				colX[0] + 8,
+				baseline,
+			);
+			ctx.fillStyle = pal.textFaint;
+			ctx.font = `600 8.5px ${fontMono}`;
+			ctx.fillText(fitText(ctx, node.id || "", 44), colX[0] + cols[0].w - 46, baseline);
+
+			// 运营商 / 云商
+			ctx.fillStyle = pal.textSoft;
+			ctx.font = `600 10.5px ${fontUi}`;
+			ctx.fillText(
+				fitText(ctx, captureProviderLabel(node.provider, isEn), cols[1].w - 12),
+				colX[1] + 6,
+				baseline,
+			);
+
+			// 状态
+			const ok = node.status === "ok";
+			const timeout = node.status === "timeout";
+			const statusText = ok
+				? t("blockStatusReachable")
+				: timeout
+					? t("blockStatusTimeout")
+					: t("blockStatusUnknown");
+			const pillH = 17;
+			drawPill(ctx, colX[2] + 4, midY - pillH / 2 - (rowH >= 34 ? 2 : 0), statusText, {
+				bg: ok ? pal.goodBg : timeout ? pal.badBg : pal.card,
+				line: ok ? pal.goodLine : timeout ? pal.badLine : pal.line,
+				ink: ok ? pal.goodInk : timeout ? pal.badInk : pal.textSoft,
+				font: `700 9px ${fontUi}`,
+				height: pillH,
+				padX: 6,
+				maxW: cols[2].w - 8,
+			});
+
+			if (isDns) {
+				const answer = node.text || "-";
+				ctx.font = `500 9px ${fontMono}`;
+				const lines = wrapCanvasLines(ctx, answer, cols[3].w - 16).slice(0, 2);
+				if (answer && lines.length) {
+					ctx.fillStyle = pal.textSoft;
+					ctx.fillText(
+						fitText(ctx, lines[0], cols[3].w - 16),
+						colX[3] + 8,
+						ry + 13,
+					);
+					if (lines[1] !== undefined) {
+						ctx.fillText(
+							fitText(ctx, lines[1], cols[3].w - 16),
+							colX[3] + 8,
+							ry + 25,
+						);
+					}
+				}
+				return;
+			}
+
+			const vals = [
+				(typeof node.lossPct === "number" ? `${node.lossPct}%` : "-"),
+				displayCell(node.sent),
+				msCell(node.lastRttMs),
+				msCell(typeof node.avgRttMs === "number" ? node.avgRttMs : node.rttMs),
+				msCell(node.bestRttMs),
+				msCell(node.worstRttMs),
+				msCell(node.stdevMs),
+			];
+			ctx.fillStyle = pal.textSoft;
+			ctx.font = `600 10px ${fontMono}`;
+			vals.forEach((value, vi) => {
+				const colIdx = vi + 3;
+				ctx.fillText(
+					fitText(ctx, value, cols[colIdx].w - 10),
+					colX[colIdx] + 6,
+					baseline,
+				);
+			});
+
+			// 走势
+			drawCaptureSparkline(
+				ctx,
+				colX[10] + 8,
+				ry + 5,
+				cols[10].w - 16,
+				rowH - 10,
+				node.samples,
+				ok ? pal.blueInk : timeout ? pal.badInk : pal.textFaint,
+			);
+		});
+	}
+
+	// 说明（截到两行，避免压到水印）
+	const note =
+		mode === "dns" ? t("blockNoteDns") : mode === "tcp" ? t("blockNoteTcp") : t("blockNote");
+	ctx.font = `500 9.5px ${fontUi}`;
+	const noteLines = wrapCanvasLines(ctx, note, innerW).slice(0, 2);
+	const noteTop = Math.min(tableTop + tableH + 18, H - 66);
+	ctx.fillStyle = pal.textFaint;
+	noteLines.forEach((line, idx) => {
+		ctx.fillText(fitText(ctx, line, innerW), innerX, noteTop + idx * 13);
+	});
+
+	const now = new Date();
+	const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+	drawCaptureFooter(ctx, W, H, pad, pal, isEn, maskIp, dateStr, window.location.host || window.location.hostname || "", fontUi);
+	return canvas.toDataURL("image/png");
+}
+
+/**
+ * 渲染单节点 MTR 报告截图（Bento 卡片风格，用于替代 ping.pe MTR 的 Copy as image）。
+ */
+export function renderMtrCaptureDataUrl({ text, target, nodeId, nodeLabel, checkedAt, maskIp = true }) {
+	const W = 960;
+	const scale = 2;
+	const pal = getThemePalette();
+	const isEn = getLang() === "en";
+	const fontUi = '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+	const fontMono = 'Consolas,"SFMono-Regular",Menlo,monospace';
+	const pad = 24;
+	const innerX = pad + 26;
+	const innerW = W - pad * 2 - 52;
+
+	const bodyFont = `500 10.5px ${fontMono}`;
+	const bodyText = String(text || "").trim() || "-";
+	const measureCanvas = document.createElement("canvas");
+	const mctx = measureCanvas.getContext("2d");
+	mctx.font = bodyFont;
+	const wrapped = wrapCanvasLines(mctx, bodyText, innerW - 32).slice(0, 500);
+	const lineH = 15;
+	const bodyPad = 14;
+	const bodyH = Math.max(60, wrapped.length * lineH + bodyPad * 2);
+	const headerH = 148;
+	const minH = 460;
+	const H = Math.max(minH, headerH + bodyH + 58);
+
+	const canvas = document.createElement("canvas");
+	canvas.width = W * scale;
+	canvas.height = H * scale;
+	const ctx = canvas.getContext("2d");
+	ctx.scale(scale, scale);
+
+	ctx.fillStyle = pal.bg;
+	ctx.fillRect(0, 0, W, H);
+	const cardW = W - pad * 2;
+	const cardH = H - pad * 2;
+	drawRoundedRect(ctx, pad, pad, cardW, cardH, 18);
+	ctx.fillStyle = pal.card;
+	ctx.fill();
+	ctx.strokeStyle = pal.line;
+	ctx.lineWidth = 1.5;
+	ctx.stroke();
+	ctx.save();
+	drawRoundedRect(ctx, pad, pad, cardW, cardH, 18);
+	ctx.clip();
+	ctx.fillStyle = pal.accent;
+	ctx.fillRect(pad, pad, cardW, 5);
+	ctx.restore();
+
+	ctx.fillStyle = pal.textFaint;
+	ctx.font = `700 11.5px ${fontUi}`;
+	ctx.fillText(t("blockMtrTitle"), innerX, pad + 30);
+	drawCapturePrivacyPill(ctx, innerX + innerW - 150, pad + 16, pal, isEn, maskIp, fontUi);
+
+	const badgeText = `M · ${t("blockMtrBadge")}`;
+	ctx.font = `800 12.5px ${fontUi}`;
+	const badgeW = Math.min(260, Math.ceil(ctx.measureText(badgeText).width + 24));
+	drawPill(ctx, innerX + innerW - badgeW, 70, badgeText, {
+		bg: pal.blueBg,
+		line: pal.blueLine,
+		ink: pal.blueInk,
+		font: `800 12.5px ${fontUi}`,
+		height: 28,
+		padX: 12,
+		maxW: 260,
+	});
+
+	const displayTarget = maskIp
+		? maskIpForCard(String(target || "-"), true)
+		: String(target || "-");
+	ctx.fillStyle = pal.text;
+	ctx.font = `800 25px ${fontMono}`;
+	ctx.fillText(fitText(ctx, displayTarget, innerW - badgeW - 16), innerX, 92);
+
+	const label = [nodeLabel || "", nodeId ? `(${nodeId})` : ""].filter(Boolean).join(" ");
+	const metaLine = `${label || "-"}  ·  ${captureTimeText(checkedAt, isEn)}`;
+	ctx.fillStyle = pal.textSoft;
+	ctx.font = `600 11px ${fontUi}`;
+	ctx.fillText(fitText(ctx, metaLine, innerW), innerX, 118);
+
+	const bodyTop = 134;
+	drawRoundedRect(ctx, innerX, bodyTop, innerW, bodyH, 12);
+	ctx.fillStyle = pal.cardSoft;
+	ctx.fill();
+	ctx.strokeStyle = pal.line;
+	ctx.lineWidth = 1;
+	ctx.stroke();
+
+	ctx.fillStyle = pal.text;
+	ctx.font = bodyFont;
+	wrapped.forEach((line, idx) => {
+		ctx.fillText(line, innerX + 16, bodyTop + bodyPad + 11 + idx * lineH);
+	});
+
+	const now = new Date();
+	const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+	drawCaptureFooter(ctx, W, H, pad, pal, isEn, maskIp, dateStr, window.location.host || window.location.hostname || "", fontUi);
 	return canvas.toDataURL("image/png");
 }
 

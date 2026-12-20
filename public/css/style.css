@@ -2277,6 +2277,51 @@ kbd {
 	border-bottom: 1px dashed var(--line);
 }
 
+/* IP 墙了没：Help / Settings 面板 */
+.block-info-panel {
+	margin-top: 10px;
+	margin-bottom: 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface-soft);
+}
+
+.block-info-panel .card-subtitle {
+	margin: 0;
+	line-height: 1.75;
+}
+
+.block-info-list {
+	margin: 8px 0 0;
+	padding-left: 20px;
+	color: var(--text-faint);
+	font-size: 13px;
+	line-height: 1.85;
+}
+
+.block-settings-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.block-setting-label,
+.block-setting-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--text-soft);
+	font-size: 13.5px;
+	font-weight: 600;
+}
+
+.block-setting-check input,
+.block-setting-label input {
+	margin: 0;
+}
+
 /* IP 墙了没：IP 后面的墙 / Block 徽章 */
 .block-ip-line {
 	display: flex;
@@ -2303,7 +2348,7 @@ kbd {
 .block-verdict-badge .block-verdict-mark {
 	width: 23px;
 	height: 23px;
-	border-radius: 7px;
+	border-radius: 50%;
 	display: grid;
 	place-items: center;
 	font-size: 12.5px;
@@ -2335,6 +2380,399 @@ kbd {
 	background: var(--surface-soft);
 	color: var(--text-soft);
 	border-color: var(--line2);
+}
+
+/* IP 墙了没：合并 ping.pe 指标的明细表（12 列） */
+.block-detail-table {
+	min-width: 1120px;
+}
+
+.block-detail-table td {
+	white-space: nowrap;
+}
+
+.block-detail-table.block-dns-table {
+	min-width: 760px;
+}
+
+.block-detail-table.block-dns-table td {
+	white-space: normal;
+	vertical-align: top;
+}
+
+.block-detail-table.is-chart .block-spark {
+	width: 140px;
+}
+
+.block-spark-cell {
+	color: var(--blue-ink);
+}
+
+.block-spark {
+	display: block;
+	width: 88px;
+	height: 24px;
+	color: var(--blue-ink);
+}
+
+.block-spark-empty {
+	color: var(--text-faint);
+}
+
+.block-mtr-cell {
+	text-align: center;
+}
+
+.block-mtr-btn {
+	appearance: none;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--text-soft);
+	border-radius: 7px;
+	padding: 3px 8px;
+	font-size: 11.5px;
+	font-weight: 700;
+	cursor: pointer;
+	line-height: 1.4;
+}
+
+.block-mtr-btn:hover {
+	border-color: var(--brand-accent);
+	color: var(--accent-bg);
+	background: var(--brand-tint);
+}
+
+.block-dns-text {
+	margin: 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: var(--font-mono);
+	font-size: 12px;
+	line-height: 1.55;
+	max-width: 560px;
+	color: var(--text);
+}
+
+.block-mtr-th {
+	cursor: pointer;
+	user-select: none;
+}
+
+.block-mtr-th:hover {
+	color: var(--blue-ink);
+}
+
+.block-detail-table.block-chart-table {
+	min-width: 900px;
+}
+
+.block-chart-table td.block-chart-cell {
+	width: 100%;
+	min-width: 620px;
+	white-space: nowrap;
+}
+
+.block-chart-svg {
+	display: block;
+	width: 100%;
+	min-width: 620px;
+	height: 28px;
+	color: var(--blue-ink);
+	cursor: crosshair;
+}
+
+.chart-bar-good {
+	fill: var(--good-ink);
+}
+
+.chart-bar-warn {
+	fill: var(--warn-ink);
+}
+
+.chart-bar-bad {
+	fill: var(--danger);
+}
+
+.chart-baseline {
+	stroke: var(--line);
+	stroke-width: 0.5;
+}
+
+.block-chart-tooltip {
+	position: fixed;
+	z-index: 200;
+	pointer-events: none;
+	min-width: 190px;
+	max-width: 320px;
+	padding: 8px 10px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.block-chart-tip-head {
+	font-weight: 700;
+	font-size: 11.5px;
+	color: var(--text-soft);
+	margin-bottom: 3px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.block-chart-tip-row {
+	display: flex;
+	justify-content: space-between;
+	gap: 14px;
+	align-items: baseline;
+	white-space: nowrap;
+}
+
+.block-chart-tip-val {
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+}
+
+.block-chart-tip-val.is-good {
+	color: var(--good-ink);
+}
+
+.block-chart-tip-val.is-warn {
+	color: var(--warn-ink);
+}
+
+.block-chart-tip-val.is-danger {
+	color: var(--danger);
+}
+
+.block-chart-empty {
+	color: var(--text-faint);
+}
+
+.block-mtr-inline > td {
+	padding: 0;
+	background: var(--surface);
+	border-bottom: 1px solid var(--line);
+}
+
+.block-mtr-inline[hidden] {
+	display: none !important;
+}
+
+.block-mtr-inline-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+	padding: 8px 14px 0;
+}
+
+.block-mtr-inline-title {
+	font-weight: 700;
+	font-size: 12px;
+	color: var(--text-soft);
+}
+
+.block-mtr-inline-status {
+	font-size: 11.5px;
+	color: var(--text-faint);
+	margin-right: auto;
+}
+
+.block-mtr-inline-actions {
+	display: inline-flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.block-mtr-inline .block-mtr-output {
+	margin: 8px 14px 12px;
+	max-height: 360px;
+	overflow: auto;
+}
+
+/* MTR 报告表格（带表格线） */
+.block-mtr-table-wrap {
+	margin: 8px 14px 12px;
+	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+}
+
+.block-mtr-body > .block-mtr-table-wrap {
+	margin: 8px 0;
+}
+
+.block-mtr-item .block-mtr-table-wrap {
+	margin: 0 0 8px;
+}
+
+.block-mtr-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-family: var(--font-mono);
+	font-size: 11.5px;
+	line-height: 1.5;
+	color: var(--text);
+}
+
+.block-mtr-table th,
+.block-mtr-table td {
+	border: 1px solid var(--line);
+	padding: 5px 8px;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.block-mtr-table th {
+	background: var(--surface-soft);
+	font-weight: 800;
+	font-size: 11px;
+	color: var(--text-soft);
+}
+
+.block-mtr-table td.num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.block-mtr-table td.mtr-host {
+	font-weight: 700;
+}
+
+.block-mtr-table tbody tr:hover td {
+	background: var(--surface-hover);
+}
+
+.block-global-details {
+	margin: 12px 0 14px;
+}
+
+.block-global-details > summary {
+	cursor: pointer;
+	color: var(--text-soft);
+	font-weight: 700;
+	font-size: 13.5px;
+	padding: 8px 2px;
+}
+
+.block-global-details[open] > summary {
+	margin-bottom: 8px;
+}
+
+.block-context {
+	margin-top: 8px;
+	line-height: 1.75;
+}
+
+.block-context a {
+	color: var(--blue-ink);
+	font-weight: 600;
+	word-break: break-all;
+}
+
+.block-context-label {
+	font-weight: 700;
+	color: var(--text-soft);
+}
+
+.block-auto-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 12.5px;
+	color: var(--text-soft);
+	user-select: none;
+	white-space: nowrap;
+}
+
+.block-auto-toggle input {
+	margin: 0;
+}
+
+.block-mtr-panel {
+	margin-top: 12px;
+}
+
+.block-mtr-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.block-mtr-title-wrap {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.block-mtr-title {
+	font-size: 14px;
+	color: var(--text);
+}
+
+.block-mtr-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.block-mtr-body {
+	margin-top: 10px;
+	max-height: 520px;
+	overflow: auto;
+	border-top: 1px solid var(--line);
+	padding-top: 8px;
+}
+
+.block-mtr-output {
+	margin: 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+	line-height: 1.55;
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 10px 12px;
+	color: var(--text);
+}
+
+.block-mtr-item {
+	margin: 8px 0;
+}
+
+.block-mtr-item > summary {
+	cursor: pointer;
+	padding: 6px 2px;
+	font-weight: 700;
+	font-size: 13px;
+	color: var(--text-soft);
+}
+
+.block-mtr-item[open] > summary {
+	margin-bottom: 6px;
+}
+
+.block-mtr-item-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 2px 0 8px;
+}
+
+.block-mtr-wait {
+	padding: 6px 2px;
 }
 
 .lookup-ip-big {
@@ -7573,4 +8011,35 @@ kbd {
 /* 系统与节点脚本卡片：命令较长，整行展示 */
 #tools-script-grid .cli-card[data-script-cat="sys"] {
 	grid-column: 1 / -1;
+}
+
+/* IP 墙了没：窄屏保留 12 列明细横向滚动，不退化成无表头的堆叠 */
+@media (max-width: 640px) {
+	.block-detail-scroll {
+		overflow-x: auto;
+	}
+
+	.block-detail-table {
+		display: table;
+		min-width: 1120px;
+	}
+
+	.block-detail-table thead {
+		display: table-header-group;
+	}
+
+	.block-detail-table tbody {
+		display: table-row-group;
+	}
+
+	.block-detail-table tbody tr {
+		display: table-row;
+	}
+
+	.block-detail-table tbody td {
+		display: table-cell;
+		padding: 9px 10px;
+		border-bottom: 1px solid var(--line);
+		white-space: nowrap;
+	}
 }
