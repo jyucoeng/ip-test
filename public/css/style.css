@@ -8265,12 +8265,11 @@ kbd {
 .block-ip-copy {
 	cursor: pointer;
 	border-radius: 6px;
+	transition: color 0.14s ease;
 }
 
 .block-ip-copy:hover {
-	text-decoration: underline;
-	text-decoration-style: dotted;
-	text-underline-offset: 4px;
+	color: var(--brand-accent);
 }
 
 .block-ip-copy:focus-visible {
