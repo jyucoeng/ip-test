@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=ff323d6b7a";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=ff323d6b7a";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=ff323d6b7a";
+import { getLang, t } from "./i18n.js?v=bd795794eb";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=bd795794eb";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=bd795794eb";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -755,7 +755,11 @@ function evidenceText(data) {
   const started = data.startedAt ? new Date(data.startedAt) : null;
   const pingAt = data.lastPingResultAt ? new Date(data.lastPingResultAt) : null;
   const mtrAt = data.lastMtrResultAt ? new Date(data.lastMtrResultAt) : null;
-  const utc = (d) => (d && !Number.isNaN(d.getTime()) ? d.toISOString() : "-");
+  const utc = (d) => {
+    if (!d || Number.isNaN(d.getTime())) return "-";
+    const p2 = (n) => String(n).padStart(2, "0");
+    return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}`;
+  };
   const local = (d) => {
     if (!d || Number.isNaN(d.getTime())) return "-";
     const p = beijingDateParts(d.getTime());
