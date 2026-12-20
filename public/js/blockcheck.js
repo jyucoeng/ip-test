@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=2b0873dfaa";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=2b0873dfaa";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=2b0873dfaa";
+import { getLang, t } from "./i18n.js?v=b6dacec238";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=b6dacec238";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=b6dacec238";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -231,31 +231,107 @@ function chartBarSpec(sample, plotH) {
   return { h, tone, timeout, value: timeout ? null : value };
 }
 
-function sparklineView(samples, nodeId, dense = false) {
+function formatAxisTime(ts) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function buildSparkTimeline(nodes, maxSlots) {
+  const times = new Set();
+  let hasTimes = false;
+  let maxLen = 0;
+  for (const node of nodes) {
+    const samples = Array.isArray(node.samples) ? node.samples : [];
+    maxLen = Math.max(maxLen, samples.length);
+    for (const sample of samples) {
+      if (sample && typeof sample === "object" && typeof sample.t === "number") {
+        hasTimes = true;
+        times.add(sample.t);
+      }
+    }
+  }
+  if (hasTimes) {
+    const sorted = [...times].sort((a, b) => a - b).slice(-maxSlots);
+    return {
+      hasTimes: true,
+      map: new Map(sorted.map((t, idx) => [t, idx])),
+      times: sorted,
+      count: sorted.length,
+    };
+  }
+  return { hasTimes: false, map: null, times: [], count: Math.min(maxLen, maxSlots) };
+}
+
+function sparkAxisSvg(waveData, step) {
+  if (!waveData.hasTimes || !waveData.times.length) return "";
+  let marks = "";
+  let lastX = -Infinity;
+  waveData.times.forEach((ts, idx) => {
+    const x = idx * step;
+    if (idx !== 0 && x - lastX <= 55) return;
+    lastX = x;
+    const label = formatAxisTime(ts);
+    if (!label) return;
+    marks += `<path d="M${x.toFixed(1)} 0V6H${(x + 6).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="0.8"/><text x="${(x + 7).toFixed(1)}" y="10" fill="currentColor" font-size="9" font-family="Tahoma,Arial,sans-serif">${escapeHtml(label)}</text>`;
+  });
+  if (!marks) return "";
+  return `<svg class="block-spark-axis-svg" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">${marks}</svg>`;
+}
+
+function chartAxisSvg(waveData) {
+  if (!waveData.hasTimes || !waveData.times.length) return "";
+  let marks = "";
+  let lastX = -Infinity;
+  waveData.times.forEach((ts, idx) => {
+    const x = idx;
+    if (idx !== 0 && x - lastX <= 55) return;
+    lastX = x;
+    const label = formatAxisTime(ts);
+    if (!label) return;
+    marks += `<path d="M${x.toFixed(1)} 0V6H${(x + 6).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="0.8"/><text x="${(x + 7).toFixed(1)}" y="11" fill="currentColor" font-size="9" font-family="Tahoma,Arial,sans-serif">${escapeHtml(label)}</text>`;
+  });
+  if (!marks) return "";
+  return `<svg class="block-chart-axis-svg" viewBox="0 0 700 20" preserveAspectRatio="none" aria-hidden="true">${marks}</svg>`;
+}
+
+function sparklineView(samples, nodeId, dense = false, waveData = null) {
   const step = dense ? 1 : 2;
-  const list = (Array.isArray(samples) ? samples : []).slice(dense ? -100 : -50);
+  const maxSlots = dense ? 200 : 100;
+  const list = Array.isArray(samples) ? samples : [];
+  const timeline = waveData || buildSparkTimeline([{ samples: list }], maxSlots);
   const items = [];
-  if (!list.length) return { svg: `<span class="block-spark-empty">-</span>`, items };
-  const plotH = 22;
+  if (!list.length || !timeline.count) return { svg: `<span class="block-spark-empty">-</span>`, items };
+  const plotH = 20;
   let bars = "";
+  const offset = timeline.hasTimes ? 0 : Math.max(0, list.length - timeline.count);
   list.forEach((sample, i) => {
     if (!sampleIsTimeout(sample) && sampleValue(sample) === null) return;
+    let slot;
+    if (timeline.hasTimes) {
+      const ts = sampleTimeValue(sample);
+      if (!ts) return;
+      slot = timeline.map.get(ts);
+    } else {
+      slot = i - offset;
+    }
+    if (slot == null || slot < 0 || slot >= timeline.count) return;
     const spec = chartBarSpec(sample, plotH);
-    const y = 24 - spec.h;
-    const x = i * step;
+    const y = 20 - spec.h;
+    const x = slot * step;
     bars += `<rect class="chart-bar-${spec.tone}" x="${x.toFixed(1)}" y="${y.toFixed(2)}" width="${step}" height="${spec.h.toFixed(2)}"/>`;
     items.push({
       x: x + step / 2,
       v: spec.value,
       timeout: spec.timeout,
       ts: sampleTimeValue(sample),
-      idx: i,
+      idx: slot,
       sample,
     });
   });
   if (!bars) return { svg: `<span class="block-spark-empty">-</span>`, items: [] };
   return {
-    svg: `<svg class="block-spark" data-chart-node="${escapeHtml(nodeId || "")}" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`,
+    svg: `<svg class="block-spark" data-chart-node="${escapeHtml(nodeId || "")}" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`,
     items,
   };
 }
@@ -278,9 +354,9 @@ function buildChartWaveData(nodes, history) {
     const sorted = [...times].sort((a, b) => a - b);
     const kept = sorted.slice(-700);
     const map = new Map(kept.map((t, idx) => [t, idx]));
-    return { hasTimes: true, map, count: kept.length };
+    return { hasTimes: true, map, times: kept, count: kept.length };
   }
-  return { hasTimes: false, map: null, count: Math.min(maxLen, 700) };
+  return { hasTimes: false, map: null, times: [], count: Math.min(maxLen, 700) };
 }
 
 function chartBarsSvg(samples, nodeId, waveData) {
@@ -367,6 +443,7 @@ function chartTableHtml(nodes, history) {
   </tr>`;
     })
     .join("");
+  const axisRow = `<tr class="block-chart-axis-row"><td colspan="2"></td><td class="block-chart-axis-cell">${chartAxisSvg(waveData)}</td></tr>`;
   const noRows = `<tr><td colspan="3" class="card-subtitle">${escapeHtml(t("blockStatusUnknown"))}</td></tr>`;
   return `<div class="table-scroll block-detail-scroll">
     <table class="data-table block-detail-table block-chart-table">
@@ -377,7 +454,7 @@ function chartTableHtml(nodes, history) {
           <th>${escapeHtml(t("blockTableChart"))}</th>
         </tr>
       </thead>
-      <tbody>${rows || noRows}</tbody>
+      <tbody>${rows || noRows}${axisRow}</tbody>
     </table>
   </div>`;
 }
@@ -388,7 +465,7 @@ function findChartSample(svg, clientX) {
   if (!items.length) return null;
   const rect = svg.getBoundingClientRect();
   if (!rect.width) return null;
-  const viewW = svg.classList.contains("block-spark") ? 100 : 700;
+  const viewW = svg.classList.contains("block-spark") ? 200 : 700;
   const viewX = ((clientX - rect.left) / rect.width) * viewW;
   let best = null;
   let bestDist = Infinity;
@@ -551,15 +628,19 @@ function metricNodeRow(node, en, sparkSvg) {
 
 function metricTableHtml(nodes, data) {
   const en = isEn();
+  const dense = Boolean(data.denseMode);
+  const maxSlots = dense ? 200 : 100;
+  const timeline = buildSparkTimeline(nodes, maxSlots);
   chartDisplayItems = new Map();
   chartDisplayNodes = new Map(nodes.map((node) => [node.id, node]));
   const rows = nodes
     .map((node) => {
-      const view = sparklineView(node.samples, node.id, Boolean(data.denseMode));
+      const view = sparklineView(node.samples, node.id, dense, timeline);
       chartDisplayItems.set(node.id, view.items);
       return metricNodeRow(node, en, view.svg);
     })
     .join("");
+  const axisRow = `<tr class="block-chart-axis-row"><td colspan="10"></td><td class="block-spark-axis-cell">${sparkAxisSvg(timeline, dense ? 1 : 2)}</td></tr>`;
   const noRows = `<tr><td colspan="11" class="card-subtitle">${escapeHtml(t("blockStatusUnknown"))}</td></tr>`;
   return `<div class="table-scroll block-detail-scroll">
     <table class="data-table block-detail-table">
@@ -578,7 +659,7 @@ function metricTableHtml(nodes, data) {
           <th>${escapeHtml(t("blockTableChart"))}</th>
         </tr>
       </thead>
-      <tbody>${rows || noRows}</tbody>
+      <tbody>${rows || noRows}${axisRow}</tbody>
     </table>
   </div>`;
 }
@@ -655,6 +736,25 @@ function noteForMode(mode, chartMode = false) {
   if (chartMode) return t("blockNoteChart");
   if (mode === "tcp") return t("blockNoteTcp");
   return t("blockNote");
+}
+
+function evidenceText(data) {
+  const started = data.startedAt ? new Date(data.startedAt) : null;
+  const pingAt = data.lastPingResultAt ? new Date(data.lastPingResultAt) : null;
+  const mtrAt = data.lastMtrResultAt ? new Date(data.lastMtrResultAt) : null;
+  const utc = (d) => (d && !Number.isNaN(d.getTime()) ? d.toISOString() : "-");
+  const local = (d) => (d && !Number.isNaN(d.getTime()) ? d.toString() : "-");
+  const readiness =
+    data.readiness ||
+    (!data.lastPingResultAt ? "waiting_for_results" : "complete");
+  return [
+    `Test started UTC: ${utc(started)}`,
+    `Test started local: ${local(started)}`,
+    `Last ping result UTC: ${utc(pingAt)}`,
+    `Last ping result local: ${local(pingAt)}`,
+    `Last MTR result UTC: ${utc(mtrAt)}`,
+    `Snapshot readiness: ${readiness}`,
+  ].join("\n");
 }
 
 function renderBlockResult(data) {
@@ -788,6 +888,7 @@ function renderBlockResult(data) {
       </div>
       ${tableHtml}
     </div>
+    <pre class="block-evidence">${escapeHtml(evidenceText(data))}</pre>
     <p class="card-subtitle" style="line-height:1.8;margin-top:12px">${escapeHtml(noteForMode(mode, isChart))}</p>
   `;
   if (!isDns && !isChart) {
@@ -1287,7 +1388,12 @@ async function pollMtr() {
   if (data && data.ok) {
     if (typeof data.pending === "number") st.pending = data.pending;
     for (const row of data.rows || []) {
-      if (row && row.id && row.text) st.rows.set(row.id, row);
+      if (row && row.id && row.text) {
+        st.rows.set(row.id, row);
+        if (row.ts && Number(row.ts) > (st.lastResultAt || 0)) {
+          st.lastResultAt = Number(row.ts);
+        }
+      }
     }
     const done = st.pending === 0 && elapsed >= 5;
     if (done || elapsed * 1000 >= MTR_MAX_MS) {
@@ -1355,6 +1461,7 @@ async function ensureMtrSession(target, six, inline = false) {
     rows: new Map(),
     rendered: new Set(),
     pending: null,
+    lastResultAt: 0,
     timer: null,
     mode: inline ? "node" : "all",
     node: "",
@@ -1389,6 +1496,7 @@ function adoptMtrStream(data) {
       meta[node.id] = { location: node.location || "", provider: node.provider || "" };
     }
   }
+  const prevMtrAt = keepRows && mtrState ? mtrState.lastResultAt || 0 : 0;
   mtrState = {
     targetKey: key,
     session: { streamId: String(ms.streamId), origin: ms.origin, nodesMeta: meta },
@@ -1396,6 +1504,7 @@ function adoptMtrStream(data) {
     rows: keepRows || new Map(),
     rendered: new Set(),
     pending: null,
+    lastResultAt: prevMtrAt,
     timer: null,
     mode: "all",
     node: "",
@@ -1557,6 +1666,7 @@ function startMtrForCommand(data) {
     rows: new Map(),
     rendered: new Set(),
     pending: null,
+    lastResultAt: 0,
     timer: null,
     mode: "all",
     node: "",
@@ -1698,6 +1808,7 @@ function applyLiveRows(live, rows) {
     const sig = `${id}:${ts}:${result}:${text.length}`;
     if (live.seen.has(sig)) continue;
     live.seen.add(sig);
+    if (ts > (live.lastPingResultAt || 0)) live.lastPingResultAt = ts;
     let st = live.stats.get(id);
     if (!st) {
       st = emptyLiveStat();
@@ -1813,6 +1924,24 @@ function buildLiveResult(live, initial = false) {
     }
   }
 
+  const mtrAt = (mtrState && mtrState.lastResultAt) || 0;
+  let readiness = "waiting_for_results";
+  if (live.lastPingResultAt) {
+    if (live.hasMtr) {
+      const mtrKey = currentMtrInlineKey({
+        resolved: live.resolved,
+        target: live.target,
+        command: live.command,
+        version: live.version,
+      });
+      const sameMtr = mtrState && mtrState.targetKey === mtrKey;
+      if (sameMtr && mtrState.pending === 0) readiness = "complete";
+      else readiness = "partial";
+    } else {
+      readiness = "complete";
+    }
+  }
+
   return {
     ok: true,
     live: true,
@@ -1847,6 +1976,10 @@ function buildLiveResult(live, initial = false) {
       nodes: globalNodes,
     },
     pingerCount: live.pingerCount,
+    startedAt: live.startedAt,
+    lastPingResultAt: live.lastPingResultAt || 0,
+    lastMtrResultAt: mtrAt,
+    readiness,
     elapsedMs: Date.now() - live.startedAt,
     checkedAt: live.checkedAt || new Date().toISOString(),
     source: "ping.pe",
@@ -1944,6 +2077,9 @@ function startLiveSession(start, raw) {
     stats,
     order: nodes.map((n) => n.id),
     startedAt: Number(start.startedAt) || Date.now(),
+    startedAtWall: Number(start.startedAt) || Date.now(),
+    lastPingResultAt: 0,
+    hasMtr: Boolean(start.mtrStream),
     checkedAt: start.checkedAt || new Date().toISOString(),
     polls: 0,
     maxPolls: /^chart/i.test(start.command || "") ? 700 : 200,

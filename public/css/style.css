@@ -2410,8 +2410,8 @@ kbd {
 
 .block-spark {
 	display: block;
-	width: 88px;
-	height: 24px;
+	width: 200px;
+	height: 20px;
 	color: var(--blue-ink);
 }
 
@@ -8175,4 +8175,75 @@ kbd {
 
 .block-detail-scroll .block-mtr-table td {
 	color: #d0f0d0;
+}
+
+/* IP 墙了没：Chart 列底部时间轴（对齐 ping.pe tr#tr-timestamps） */
+.block-chart-axis-row td {
+	padding: 0 7px 1px 3px;
+	background: transparent;
+	border: none;
+	height: 22px;
+}
+
+.block-spark-axis-cell {
+	width: 200px;
+}
+
+.block-spark-axis-svg {
+	display: block;
+	width: 200px;
+	height: 20px;
+	color: #007000;
+	overflow: visible;
+}
+
+.block-chart-axis-cell {
+	width: 100%;
+}
+
+.block-chart-axis-svg {
+	display: block;
+	width: 100%;
+	min-width: 620px;
+	height: 20px;
+	color: #007000;
+	overflow: visible;
+}
+
+/* IP 墙了没：原站取证/状态块 */
+.block-evidence {
+	margin: 12px 0 0;
+	padding: 10px 12px;
+	background: #000;
+	border: 1px solid #204020;
+	border-radius: 4px;
+	color: #a0a0a0;
+	font-family: Consolas, "Courier New", Courier, monospace;
+	font-size: 12px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	overflow-x: auto;
+}
+
+/* IP 墙了没：结果表表头改回站点统一表头样式（浅底/灰字/细线） */
+.block-detail-table th {
+	padding: 7px 10px;
+	font-family: var(--font-ui);
+	font-size: 12.5px;
+	font-weight: 800;
+	letter-spacing: 0.03em;
+	color: var(--text-soft);
+	background: color-mix(in srgb, var(--surface-soft) 80%, var(--surface));
+	border: none;
+	border-bottom: 1px solid var(--line);
+}
+
+.block-detail-table th:first-child {
+	border-top-left-radius: 4px;
+	border-bottom-left-radius: 0;
+}
+
+.block-detail-table th:last-child {
+	border-top-right-radius: 4px;
+	border-bottom-right-radius: 0;
 }
