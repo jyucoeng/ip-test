@@ -565,7 +565,7 @@ export const DICT = {
 		blockPageTitle: "Is It Blocked in China?",
 		blockPageSub: "Probe the target from ping.pe China nodes (Tencent Cloud, Aliyun, China Telecom, Unicom, Mobile) over ICMP to screen for blocking.",
 		blockPlaceholder: "Enter an IP/domain (ping), host:port (tcp), or ping6 / mtr / tcp / dig commands; see Help",
-		blockBtnCheck: "Check",
+		blockBtnCheck: "Go",
 		blockPresets: "Examples:",
 		blockLoading: "Probing from ping.pe China nodes, about 6–12s…",
 		blockInvalid: "Enter a valid IP or domain",
