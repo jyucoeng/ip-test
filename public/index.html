@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=a6d693b222" />
-    <script src="/vendor/leaflet/leaflet.js?v=a6d693b222"></script>
-    <link rel="stylesheet" href="/css/style.css?v=a6d693b222" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=14f5baa965" />
+    <script src="/vendor/leaflet/leaflet.js?v=14f5baa965"></script>
+    <link rel="stylesheet" href="/css/style.css?v=14f5baa965" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -509,6 +509,7 @@
             <ul class="block-info-list">
               <li data-i18n="blockHelpVerdict">判定：中国大陆 13 个节点全部 100% 丢包且海外节点足够可达 → 被墙（Blocked）；部分节点超时 → 部分不通；全部可达 → 未被墙。TCP 模式按端口连接成功/失败统计。</li>
               <li data-i18n="blockHelpAuto">持续轮询：一次检测任务在页面打开期间按 Interval 持续更新；离开页面后自动停止。</li>
+              <li data-i18n="blockHelpDenseMode">Dense mode：关闭（no，dense_mode=0，默认）时每个节点最多 100 个采样槽，图表 2px/槽；开启（yes，dense_mode=1）时最多 200 个采样槽，图表 1px/槽，在同样 200px 宽度内容纳更密的采样。它只改变采样密度与图表槽位，不改变判定规则；分享链接写入 dense=0/1，结果摘要与快照显示 dense mode: yes/no。</li>
             </ul>
           </div>
           <div id="block-settings-panel" class="block-info-panel" hidden>
@@ -1768,6 +1769,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=a6d693b222"></script>
+    <script type="module" src="/js/main.js?v=14f5baa965"></script>
 </body>
 </html>
