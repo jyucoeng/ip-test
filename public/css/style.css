@@ -8587,6 +8587,54 @@ kbd {
 	min-width: 0;
 }
 
+.ra-location-form {
+	display: flex;
+	flex: 1 1 420px;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.ra-location-form[hidden] {
+	display: none;
+}
+
+.action-chip-btn.is-loading {
+	pointer-events: none;
+	opacity: 0.82;
+	cursor: wait;
+}
+
+.action-chip-btn .btn-spinner {
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: raSpin 0.7s linear infinite;
+}
+
+@keyframes raSpin {
+	to { transform: rotate(360deg); }
+}
+
+.ra-select {
+	flex: 1 1 150px;
+	min-width: 130px;
+	padding: 8px 10px;
+	border-radius: 9px;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	color: var(--text);
+	font-size: 13.5px;
+	cursor: pointer;
+}
+.ra-select:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
 .ra-result {
 	min-height: 180px;
 }

@@ -1,4 +1,6 @@
-// 真实地址生成器：融合 ipdz.xx66.nyc.mn (GuooGaii/ip-geoaddress-generator) 的公开流程
+// 真实地址生成器：按 GitHub 开源项目 GuooGaii/ip-geoaddress-generator 的公开流程自行实现
+// 上游源码：https://github.com/GuooGaii/ip-geoaddress-generator (services/addressService.ts、userService.ts)
+// 直接调用公开上游数据源，不转发任何第三方站点接口：
 // 身份资料：randomuser.me (?nat=US&inc=name,phone,id)
 // 坐标来源：本站 intel() GeoIP 聚合 (ip-api.com / ipwho.is / ipinfo.io) 为主，ipapi.co 为备
 // 街道地址：nominatim.openstreetmap.org 逆地理；邮箱：mail.tm 临时邮箱（不可用时降级合成）
@@ -179,7 +181,6 @@ function buildResult({ targetIp, ipSource, coords, coordsSource, user, address, 
       coordinates: coordsSource,
       address: "nominatim.openstreetmap.org",
       email: email.provider === "mail.tm" ? "api.mail.tm" : "synthetic",
-      reference: "https://ipdz.xx66.nyc.mn/",
     },
     generatedAt: new Date().toISOString(),
   };
@@ -240,7 +241,7 @@ export async function onRequestGet({ request }) {
       }
     }
 
-    // 2) 身份资料（与 ipdz 原站一致：nat=US randomuser）
+    // 2) 身份资料（randomuser.me nat=US）
     let user = null;
     try {
       user = await fetchRandomUser(nat);

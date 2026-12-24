@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=527a2f35b1";
+} from "./ai-cf.js?v=78d0fcc219";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=527a2f35b1";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=527a2f35b1";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=527a2f35b1";
-import { runDnsChecks } from "./dns.js?v=527a2f35b1";
+} from "./card-export.js?v=78d0fcc219";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=78d0fcc219";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=78d0fcc219";
+import { runDnsChecks } from "./dns.js?v=78d0fcc219";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=527a2f35b1";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=527a2f35b1";
+} from "./i18n.js?v=78d0fcc219";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=78d0fcc219";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=527a2f35b1";
-import { renderSiteIcon } from "./site-icons.js?v=527a2f35b1";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=527a2f35b1";
+} from "./probe.js?v=78d0fcc219";
+import { renderSiteIcon } from "./site-icons.js?v=78d0fcc219";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=78d0fcc219";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=527a2f35b1";
+} from "./utils.js?v=78d0fcc219";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=527a2f35b1";
-import { runWebRtcCheck } from "./webrtc.js?v=527a2f35b1";
+} from "./blockcheck.js?v=78d0fcc219";
+import { runWebRtcCheck } from "./webrtc.js?v=78d0fcc219";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=527a2f35b1";
+} from "./whoami.js?v=78d0fcc219";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,14 +96,14 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=527a2f35b1";
+} from "./trace.js?v=78d0fcc219";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=527a2f35b1";
+} from "./real-address.js?v=78d0fcc219";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -248,6 +248,8 @@ const state = {
 	realAddressData: null,
 	realAddressHistory: [],
 	realAddressLoading: false,
+	realAddressReqStamp: 0,
+	geoLocations: null,
 	traceStarted: false,
 	traceDirection: "outbound",
 	traceSelectedProbe: { ...CURATED_TRACE_PROBES[0] },
@@ -630,7 +632,7 @@ function onEnterRoute(route, param) {
 	if (route === "/address") {
 		state.realAddressHistory = loadRealAddressHistory();
 		renderRealAddressPanels();
-		if (!state.realAddressData && !state.realAddressLoading) runRealAddressGenerate();
+		if (!state.realAddressLoading) runRealAddressGenerate();
 		return;
 	}
 
@@ -6020,16 +6022,29 @@ function bindStaticClickHandlers() {
 			document.querySelectorAll("[data-ra-mode]").forEach((b) =>
 				b.classList.toggle("is-active", b === btn),
 			);
+			const isAddr = state.realAddressMode === "address";
+			const form = document.getElementById("ra-form");
+			const locForm = document.getElementById("ra-location-form");
+			if (form) form.hidden = isAddr;
+			if (locForm) {
+				locForm.hidden = !isAddr;
+				if (isAddr) loadGeoLocations();
+			}
 			const input = document.getElementById("ra-input");
 			if (input) {
-				input.placeholder = state.realAddressMode === "address"
-					? "街道|城市|州/省|国家，例如 Castro Street|Mountain View|California|United States"
-					: "留空使用当前出口 IP，或输入 IP / 域名";
+				input.placeholder = "留空使用当前出口 IP，或输入 IP / 域名";
 				input.value = "";
 			}
 		});
 	});
 	document.getElementById("ra-form")?.addEventListener("submit", (e) => {
+		e.preventDefault();
+		runRealAddressGenerate();
+	});
+	document.getElementById("ra-country")?.addEventListener("change", syncGeoLocationSelects);
+	document.getElementById("ra-state")?.addEventListener("change", syncGeoLocationSelects);
+	document.getElementById("ra-city")?.addEventListener("change", syncGeoLocationSelects);
+	document.getElementById("ra-location-form")?.addEventListener("submit", (e) => {
 		e.preventDefault();
 		runRealAddressGenerate();
 	});
@@ -6874,28 +6889,122 @@ function renderRealAddressHistoryPanel() {
 	if (box) box.innerHTML = renderRealAddressHistory(state.realAddressHistory, getLang() === "en");
 }
 
+async function loadGeoLocations() {
+	if (state.geoLocations) return;
+	try {
+		const res = await fetch("/data/geo-locations.json", { cache: "force-cache" });
+		if (!res.ok) throw new Error("HTTP " + res.status);
+		state.geoLocations = await res.json();
+		const sel = document.getElementById("ra-country");
+		if (sel) {
+			const cur = sel.value;
+			sel.innerHTML = `<option value="">${escapeHtml(t("raSelectCountry"))}</option>` + Object.entries(state.geoLocations)
+				.map(([code, v]) => `<option value="${escapeHtml(code)}">${escapeHtml(v.n)}</option>`)
+				.join("");
+			sel.value = cur;
+		}
+		syncGeoLocationSelects();
+	} catch (e) {
+		showToast("地理选项加载失败：" + String((e && e.message) || e));
+	}
+}
+
+function syncGeoLocationSelects() {
+	const data = state.geoLocations;
+	const cSel = document.getElementById("ra-country");
+	const sSel = document.getElementById("ra-state");
+	const citySel = document.getElementById("ra-city");
+	const okBtn = document.getElementById("btn-ra-location-confirm");
+	if (!data || !cSel || !sSel || !citySel) return;
+	const cc = cSel.value;
+	const states = data[cc]?.s || [];
+	const cities = data[cc]?.c || [];
+	const prevState = sSel.value;
+	const prevCity = citySel.value;
+	sSel.innerHTML = `<option value="">${escapeHtml(t("raSelectState"))}</option>` + states
+		.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+	citySel.innerHTML = `<option value="">${escapeHtml(t("raSelectCity"))}</option>` + cities
+		.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+	sSel.disabled = !cc || states.length === 0;
+	citySel.disabled = !cc || cities.length === 0;
+	if (states.includes(prevState)) sSel.value = prevState;
+	if (cities.includes(prevCity)) citySel.value = prevCity;
+	if (okBtn) okBtn.disabled = !cc || !citySel.value;
+}
+
+function setRealAddressButtonLoading(loading) {
+	const isEn = getLang() === "en";
+	const buttons = [
+		{ id: "btn-ra-generate", label: t("raGenerate"), loadingLabel: isEn ? "Generating..." : "生成中..." },
+		{ id: "btn-ra-location-confirm", label: t("raConfirm"), loadingLabel: isEn ? "Confirming..." : "确认中..." },
+	];
+	for (const b of buttons) {
+		const el = document.getElementById(b.id);
+		if (!el) continue;
+		if (loading) {
+			if (!el.dataset.raOriginalHtml) el.dataset.raOriginalHtml = el.innerHTML;
+			el.classList.add("is-loading");
+			el.disabled = true;
+			el.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${escapeHtml(b.loadingLabel)}</span>`;
+		} else {
+			el.classList.remove("is-loading");
+			if (el.dataset.raOriginalHtml) {
+				el.innerHTML = el.dataset.raOriginalHtml;
+				delete el.dataset.raOriginalHtml;
+			}
+			el.disabled = b.id === "btn-ra-location-confirm" ? !document.getElementById("ra-city")?.value : false;
+		}
+	}
+}
+
 async function runRealAddressGenerate() {
 	if (state.realAddressLoading) return;
 	const mode = state.realAddressMode;
 	const input = (document.getElementById("ra-input")?.value || "").trim();
+	const reqStamp = Date.now();
 	state.realAddressLoading = true;
+	state.realAddressData = null;
+	setRealAddressButtonLoading(true);
 	renderRealAddressResultPanel();
 	try {
 		const qs = new URLSearchParams({ mode, lang: getLang() });
-		if (input) qs.set("target", input);
-		const res = await fetch("/api/real-address?" + qs.toString());
-		const data = await res.json();
-		state.realAddressData = data;
-		if (data?.ok) {
-			state.realAddressHistory = [data, ...state.realAddressHistory].slice(0, 20);
-			saveRealAddressHistory(state.realAddressHistory);
-			renderRealAddressHistoryPanel();
+		if (mode === "address") {
+			const cc = document.getElementById("ra-country")?.value || "";
+			const st = document.getElementById("ra-state")?.value || "";
+			const city = document.getElementById("ra-city")?.value || "";
+			const countryName = state.geoLocations?.[cc]?.n || cc;
+			qs.set("target", [city, st, countryName].filter(Boolean).join("|"));
+		} else if (input) {
+			qs.set("target", input);
+		}
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), 25000);
+		let res;
+		try {
+			res = await fetch("/api/real-address?" + qs.toString(), { signal: controller.signal, cache: "no-store" });
+			if (!res.ok) throw new Error("HTTP " + res.status);
+			const data = await res.json();
+			if (reqStamp < state.realAddressReqStamp) return;
+			state.realAddressData = data;
+			if (data?.ok) {
+				const raInput = document.getElementById("ra-input");
+				if (mode === "ip" && raInput && data.target && !input) raInput.value = data.target;
+				state.realAddressHistory = [data, ...state.realAddressHistory].slice(0, 20);
+				saveRealAddressHistory(state.realAddressHistory);
+				renderRealAddressHistoryPanel();
+			}
+		} finally {
+			clearTimeout(timer);
 		}
 	} catch (e) {
+		if (reqStamp < state.realAddressReqStamp) return;
 		state.realAddressData = { ok: false, error: String((e && e.message) || e) };
 	} finally {
-		state.realAddressLoading = false;
-		renderRealAddressResultPanel();
+		if (reqStamp >= state.realAddressReqStamp) {
+			state.realAddressLoading = false;
+			setRealAddressButtonLoading(false);
+			renderRealAddressResultPanel();
+		}
 	}
 }
 

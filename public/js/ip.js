@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=527a2f35b1";
+import { inferCountryCode } from "./i18n.js?v=78d0fcc219";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=527a2f35b1";
+} from "./utils.js?v=78d0fcc219";
 
 function parseCfTrace(text) {
 	const map = {};

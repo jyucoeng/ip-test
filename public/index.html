@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=527a2f35b1" />
-    <script src="/vendor/leaflet/leaflet.js?v=527a2f35b1"></script>
-    <link rel="stylesheet" href="/css/style.css?v=527a2f35b1" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=78d0fcc219" />
+    <script src="/vendor/leaflet/leaflet.js?v=78d0fcc219"></script>
+    <link rel="stylesheet" href="/css/style.css?v=78d0fcc219" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -104,7 +104,7 @@
                 <a href="#/address" class="menu-option menu-nav-link" data-route="/address" role="menuitem">
                   <div class="menu-nav-text">
                     <strong data-i18n="navAddress">真实地址生成器</strong>
-                    <span data-i18n="navAddressDesc">按 IP 生成身份资料与真实街道地址（ipdz 融合）</span>
+                    <span data-i18n="navAddressDesc">按 IP 生成身份资料与真实街道地址</span>
                   </div>
                 </a>
                 <a href="#/tools" class="menu-option menu-nav-link" data-route="/tools" role="menuitem">
@@ -1562,7 +1562,7 @@ bash traffic_ctrl.sh req</code>
       </section>
 
       <!-- ================================================================
-           VIEW 14: 真实地址生成器 (#/address) — ipdz 融合
+           VIEW 14: 真实地址生成器 (#/address)
            ================================================================ -->
       <section id="view-address" class="page-view" hidden aria-label="真实地址生成器">
         <div class="content-card accent-olive stagger-item" style="--stagger: 0">
@@ -1571,7 +1571,7 @@ bash traffic_ctrl.sh req</code>
               <span class="accent-dot tone-olive"></span>
               <div>
                 <h2 class="card-title" data-i18n="raTitle">真实地址生成器 · IP → 身份与街道地址</h2>
-                <div class="card-subtitle" data-i18n="raSub">融合 ipdz.xx66.nyc.mn 公开流程与本站 GeoIP 体检数据：randomuser.me 身份、Nominatim 逆地理、mail.tm 临时邮箱</div>
+                <div class="card-subtitle" data-i18n="raSub">基于本站 GeoIP 体检数据生成身份资料与街道地址：randomuser.me 身份、Nominatim 逆地理、临时邮箱</div>
               </div>
             </div>
             <div class="header-actions">
@@ -1587,13 +1587,19 @@ bash traffic_ctrl.sh req</code>
               <button type="button" class="filter-pill" data-ra-mode="address" data-i18n="raModeAddress">地址反查</button>
             </div>
             <form id="ra-form" class="ra-form">
-              <input id="ra-input" class="text-input" type="text" placeholder="留空使用当前出口 IP，或输入 IP / 域名 / 街道|城市|州|国家" aria-label="目标 IP 或地址" />
+              <input id="ra-input" class="text-input" type="text" placeholder="留空使用当前出口 IP，或输入 IP / 域名" aria-label="目标 IP 或地址" />
               <button type="submit" id="btn-ra-generate" class="action-chip-btn" data-i18n="raGenerate">生成地址</button>
+            </form>
+            <form id="ra-location-form" class="ra-location-form" hidden>
+              <select id="ra-country" class="ra-select" aria-label="国家"><option value="">请选择国家</option></select>
+              <select id="ra-state" class="ra-select" aria-label="州/省" disabled><option value="">选择州</option></select>
+              <select id="ra-city" class="ra-select" aria-label="城市" disabled><option value="">选择城市</option></select>
+              <button type="submit" id="btn-ra-location-confirm" class="action-chip-btn is-primary" disabled data-i18n="raConfirm">确认</button>
             </form>
           </div>
 
           <div id="ra-result" class="ra-result">
-            <div class="is-loading-pulse" data-i18n="loading">检测中...</div>
+            <div class="is-loading-pulse" data-i18n="raLoading">生成中...</div>
           </div>
         </div>
 
@@ -1829,6 +1835,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=527a2f35b1"></script>
+    <script type="module" src="/js/main.js?v=78d0fcc219"></script>
 </body>
 </html>
