@@ -1,0 +1,304 @@
+// 真实地址生成器：融合 ipdz.xx66.nyc.mn (GuooGaii/ip-geoaddress-generator) 的公开流程
+// 身份资料：randomuser.me (?nat=US&inc=name,phone,id)
+// 坐标来源：本站 intel() GeoIP 聚合 (ip-api.com / ipwho.is / ipinfo.io) 为主，ipapi.co 为备
+// 街道地址：nominatim.openstreetmap.org 逆地理；邮箱：mail.tm 临时邮箱（不可用时降级合成）
+
+import { json, fetchJson, intel, isIp, isDomain } from "../_lib.js";
+
+const CACHE = new Map();
+const CACHE_TTL = 5 * 60 * 1000;
+const MAX_CACHE = 200;
+
+const NOMINATIM_UA = "dingdang-ip-test/1.0 (real-address generator)";
+const FALLBACK_NAME = { first: "Alex", last: "Reed" };
+
+function cacheGet(key) {
+  const hit = CACHE.get(key);
+  if (hit && Date.now() - hit.t < CACHE_TTL) return hit.data;
+  return null;
+}
+
+function cacheSet(key, data) {
+  if (CACHE.size >= MAX_CACHE) {
+    const oldest = CACHE.keys().next().value;
+    CACHE.delete(oldest);
+  }
+  CACHE.set(key, { t: Date.now(), data });
+}
+
+function normIp(input, geo) {
+  const s = String(input || "").trim();
+  if (isIp(s)) return s;
+  const cand = String(geo?.ip || "").trim();
+  return isIp(cand) ? cand : "";
+}
+
+async function fetchRandomUser(nat = "US") {
+  const country = /^[A-Z]{2}$/.test(nat) ? nat : "US";
+  const d = await fetchJson(
+    `https://randomuser.me/api/?nat=${country}&inc=name,phone,id`,
+    {},
+    6500,
+  );
+  const u = d?.results?.[0];
+  if (!u?.name || !u?.phone) throw new Error("randomuser 资料不可用");
+  return {
+    firstName: u.name.first || "",
+    lastName: u.name.last || "",
+    title: u.name.title || "",
+    phone: u.phone || "",
+    ssn: u.id?.value || "",
+    ssnName: u.id?.name || "SSN",
+    nat: country,
+  };
+}
+
+async function fetchIpApiCoords(ip) {
+  const d = await fetchJson(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {}, 6000);
+  if (!d || d.error || !Number.isFinite(Number(d.latitude)) || !Number.isFinite(Number(d.longitude))) {
+    throw new Error("ipapi.co 坐标不可用");
+  }
+  return { lat: Number(d.latitude), lon: Number(d.longitude), countryCode: d.country_code || "" };
+}
+
+async function reverseGeocode(lat, lon) {
+  const url =
+    "https://nominatim.openstreetmap.org/reverse?lat=" +
+    encodeURIComponent(String(lat)) +
+    "&lon=" +
+    encodeURIComponent(String(lon)) +
+    "&format=json&accept-language=en&addressdetails=1";
+  const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 8000);
+  return d?.address || null;
+}
+
+async function forwardGeocode(road, city, state, country) {
+  const q = [road, city, state, country].filter(Boolean).join(", ");
+  if (!q) throw new Error("缺少地址文本");
+  const url =
+    "https://nominatim.openstreetmap.org/search?q=" +
+    encodeURIComponent(q) +
+    "&format=json&limit=1";
+  const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 8000);
+  const hit = Array.isArray(d) ? d[0] : null;
+  if (!hit || !Number.isFinite(Number(hit.lat)) || !Number.isFinite(Number(hit.lon))) {
+    throw new Error("地址坐标解析失败");
+  }
+  return { lat: Number(hit.lat), lon: Number(hit.lon), displayName: hit.display_name || "" };
+}
+
+async function createMailTmEmail(firstName, lastName) {
+  const domainsRes = await fetchJson("https://api.mail.tm/domains", {}, 5000);
+  const domains = domainsRes?.["hydra:member"] || [];
+  if (!domains.length) throw new Error("mail.tm 域名池为空");
+  const domain = domains[0].domain;
+  const base = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, "") || "user";
+  const addr = `${base}.${Math.random().toString(36).slice(2, 8)}@${domain}`;
+  const password = "DingDang-" + Math.random().toString(36).slice(2, 12) + "9a";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  let res;
+  try {
+    res = await fetch("https://api.mail.tm/accounts", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ address: addr, password }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) throw new Error("mail.tm HTTP " + res.status);
+  const data = await res.json();
+  if (!data?.address) throw new Error("mail.tm 未返回地址");
+  return { address: data.address, provider: "mail.tm", temporary: true };
+}
+
+function synthEmail(firstName, lastName, domain = "example.com") {
+  const base = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, "") || "user";
+  return {
+    address: `${base}.${Math.random().toString(36).slice(2, 8)}@${domain}`,
+    provider: "synthetic",
+    temporary: false,
+  };
+}
+
+function buildAddress(raw, fallback) {
+  const a = raw || {};
+  const s = (v) => (v == null ? "" : String(v));
+  return {
+    road: s(a.road || a.house_number || ""),
+    city: s(a.city || a.town || a.village || a.municipality || a.county || fallback.city),
+    state: s(a.state || a.region || fallback.region),
+    postcode: s(a.postcode || fallback.postalCode),
+    country: s(a.country || fallback.country),
+    countryCode: s(a.country_code || fallback.countryCode).toUpperCase(),
+    displayName: "",
+    raw: a,
+  };
+}
+
+function buildResult({ targetIp, ipSource, coords, coordsSource, user, address, email, geo }) {
+  const line = [address.road, address.city, address.state, address.postcode, address.country]
+    .filter(Boolean)
+    .join(", ");
+  const profile = {
+    firstName: user.firstName,
+    lastName: user.lastName,
+    fullName: [user.firstName, user.lastName].filter(Boolean).join(" "),
+    phone: user.phone,
+    ssn: user.ssn,
+    ssnName: user.ssnName,
+    email: email.address,
+    emailProvider: email.provider,
+    emailTemporary: email.temporary,
+  };
+  return {
+    ok: true,
+    target: targetIp,
+    ipSource,
+    coords: { lat: coords.lat, lon: coords.lon, source: coordsSource },
+    profile,
+    address: { ...address, line, formatted: line },
+    geo: geo
+      ? {
+          country: geo.country || "",
+          countryCode: geo.countryCode || "",
+          region: geo.region || "",
+          city: geo.city || "",
+          postalCode: geo.postalCode || "",
+          isp: geo.isp || "",
+          asn: geo.asn || "",
+          timezone: geo.timezone || "",
+          latitude: geo.latitude || "",
+          longitude: geo.longitude || "",
+        }
+      : null,
+    sources: {
+      identity: "randomuser.me",
+      coordinates: coordsSource,
+      address: "nominatim.openstreetmap.org",
+      email: email.provider === "mail.tm" ? "api.mail.tm" : "synthetic",
+      reference: "https://ipdz.xx66.nyc.mn/",
+    },
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url);
+  const mode = url.searchParams.get("mode") === "address" ? "address" : "ip";
+  const input = (url.searchParams.get("target") || "").trim();
+  const nat = (url.searchParams.get("nat") || "US").toUpperCase();
+  const lang = url.searchParams.get("lang") || "zh";
+  const cacheKey = `${mode}|${input}|${nat}`;
+
+  const cached = cacheGet(cacheKey);
+  if (cached) return json(cached);
+
+  try {
+    // 1) IP 模式：先走本站 intel() 拿 GeoIP 与坐标；地址模式：先按地址文本正地理编码
+    let geo = null;
+    let coords = null;
+    let coordsSource = "";
+    let targetIp = "";
+    let ipSource = "";
+
+    if (mode === "address") {
+      if (!input) return json({ ok: false, error: "缺少 address" }, 400);
+      const [road = "", city = "", state = "", ...countryParts] = input.split("|").map((s) => s.trim());
+      const country = countryParts.join("|");
+      const hit = await forwardGeocode(road, city, state, country);
+      coords = { lat: hit.lat, lon: hit.lon };
+      coordsSource = "nominatim.forward";
+    } else {
+      if (input && !isIp(input) && !isDomain(input)) {
+        return json({ ok: false, error: "target 需为合法 IP 或域名" }, 400);
+      }
+      const query = input || request.headers.get("cf-connecting-ip") || "";
+      if (query) {
+        try {
+          geo = await intel(query, lang);
+        } catch (_) {
+          geo = null;
+        }
+        targetIp = normIp(query, geo);
+        ipSource = isIp(query) ? "input" : "resolved";
+        if (Number.isFinite(geo?.lat) && Number.isFinite(geo?.lon)) {
+          coords = { lat: geo.lat, lon: geo.lon };
+          coordsSource = geo.source || "ip-intel";
+        }
+      }
+      if (!coords && targetIp) {
+        try {
+          const ipapi = await fetchIpApiCoords(targetIp);
+          coords = { lat: ipapi.lat, lon: ipapi.lon };
+          coordsSource = "ipapi.co";
+        } catch (_) {
+          // 两个坐标源都不可用时，仍尝试生成身份资料并给出明确的坐标错误
+        }
+      }
+    }
+
+    // 2) 身份资料（与 ipdz 原站一致：nat=US randomuser）
+    let user = null;
+    try {
+      user = await fetchRandomUser(nat);
+    } catch (e) {
+      user = {
+        firstName: FALLBACK_NAME.first,
+        lastName: FALLBACK_NAME.last,
+        title: "",
+        phone: "",
+        ssn: "",
+        ssnName: "SSN",
+        nat,
+      };
+    }
+
+    // 3) 逆地理编码（原站从坐标反查 road/city/state/postcode/country）
+    let addressRaw = null;
+    if (coords) {
+      try {
+        addressRaw = await reverseGeocode(coords.lat, coords.lon);
+      } catch (_) {
+        addressRaw = null;
+      }
+    }
+    const address = buildAddress(addressRaw, {
+      city: geo?.city || "",
+      region: geo?.region || "",
+      postcode: geo?.postalCode || "",
+      country: geo?.country || "",
+      countryCode: geo?.countryCode || "",
+    });
+
+    // 4) 临时邮箱（原站 mail.tm；域名池为空时降级合成）
+    let email;
+    try {
+      email = await createMailTmEmail(user.firstName, user.lastName);
+    } catch (_) {
+      email = synthEmail(user.firstName, user.lastName);
+    }
+
+    const result = buildResult({
+      targetIp,
+      ipSource,
+      coords: coords || { lat: null, lon: null },
+      coordsSource: coordsSource || "unavailable",
+      user,
+      address,
+      email,
+      geo,
+    });
+    if (!coords || !addressRaw) {
+      result.warning = !coords
+        ? "GeoIP 与 ipapi.co 均未提供坐标，地址未生成"
+        : "Nominatim 逆地理暂不可用，仅回退 GeoIP 城市信息";
+    }
+    cacheSet(cacheKey, result);
+    return json(result);
+  } catch (e) {
+    return json({ ok: false, error: String((e && e.message) || e) }, 502);
+  }
+}

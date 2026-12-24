@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=3096f89926" />
-    <script src="/vendor/leaflet/leaflet.js?v=3096f89926"></script>
-    <link rel="stylesheet" href="/css/style.css?v=3096f89926" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=de8218e1ba" />
+    <script src="/vendor/leaflet/leaflet.js?v=de8218e1ba"></script>
+    <link rel="stylesheet" href="/css/style.css?v=de8218e1ba" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -99,6 +99,12 @@
                   <div class="menu-nav-text">
                     <strong data-i18n="navWhois">Whois / RDAP 查询</strong>
                     <span data-i18n="navWhoisDesc">1,400+ 后缀与 IP 段注册信息</span>
+                  </div>
+                </a>
+                <a href="#/address" class="menu-option menu-nav-link" data-route="/address" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navAddress">真实地址生成器</strong>
+                    <span data-i18n="navAddressDesc">按 IP 生成身份资料与真实街道地址（ipdz 融合）</span>
                   </div>
                 </a>
                 <a href="#/tools" class="menu-option menu-nav-link" data-route="/tools" role="menuitem">
@@ -1556,6 +1562,60 @@ bash traffic_ctrl.sh req</code>
       </section>
 
       <!-- ================================================================
+           VIEW 14: 真实地址生成器 (#/address) — ipdz 融合
+           ================================================================ -->
+      <section id="view-address" class="page-view" hidden aria-label="真实地址生成器">
+        <div class="content-card accent-olive stagger-item" style="--stagger: 0">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-olive"></span>
+              <div>
+                <h2 class="card-title" data-i18n="raTitle">真实地址生成器 · IP → 身份与街道地址</h2>
+                <div class="card-subtitle" data-i18n="raSub">融合 ipdz.xx66.nyc.mn 公开流程与本站 GeoIP 体检数据：randomuser.me 身份、Nominatim 逆地理、mail.tm 临时邮箱</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <span id="ra-meta-pill" class="card-pill tone-olive num" data-i18n="raReady">就绪</span>
+              <button type="button" id="btn-ra-copy" class="action-chip-btn" data-i18n="raCopyText">复制文字报告</button>
+              <button type="button" id="btn-ra-json" class="action-chip-btn" data-i18n="raExportJson">导出 JSON</button>
+            </div>
+          </div>
+
+          <div class="ra-controls">
+            <div class="home-purity-switcher" role="group" aria-label="输入模式">
+              <button type="button" class="filter-pill is-active" data-ra-mode="ip" data-i18n="raModeIp">IP / 域名</button>
+              <button type="button" class="filter-pill" data-ra-mode="address" data-i18n="raModeAddress">地址反查</button>
+            </div>
+            <form id="ra-form" class="ra-form">
+              <input id="ra-input" class="text-input" type="text" placeholder="留空使用当前出口 IP，或输入 IP / 域名 / 街道|城市|州|国家" aria-label="目标 IP 或地址" />
+              <button type="submit" id="btn-ra-generate" class="action-chip-btn" data-i18n="raGenerate">生成地址</button>
+            </form>
+          </div>
+
+          <div id="ra-result" class="ra-result">
+            <div class="is-loading-pulse" data-i18n="loading">检测中...</div>
+          </div>
+        </div>
+
+        <div class="content-card stagger-item" style="--stagger: 1">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="accent-dot tone-blue"></span>
+              <div>
+                <h2 class="card-title" data-i18n="raHistoryTitle">历史记录</h2>
+                <div class="card-subtitle" data-i18n="raHistorySub">最近 20 条生成记录（本地保存）</div>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button type="button" id="btn-ra-export-history" class="action-chip-btn" data-i18n="raExportHistory">导出 JSON</button>
+              <button type="button" id="btn-ra-clear-history" class="action-chip-btn is-danger" data-i18n="raClearHistory">删除全部</button>
+            </div>
+          </div>
+          <div id="ra-history" class="ra-history"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================
            VIEW 13: 全球多节点路由追踪 (#/trace) — Globalping MTR + Leaflet
            ================================================================ -->
       <section id="view-trace" class="page-view" hidden aria-label="全球多节点路由追踪">
@@ -1769,6 +1829,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=3096f89926"></script>
+    <script type="module" src="/js/main.js?v=de8218e1ba"></script>
 </body>
 </html>

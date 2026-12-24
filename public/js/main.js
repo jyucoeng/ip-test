@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=3096f89926";
+} from "./ai-cf.js?v=de8218e1ba";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=3096f89926";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=3096f89926";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=3096f89926";
-import { runDnsChecks } from "./dns.js?v=3096f89926";
+} from "./card-export.js?v=de8218e1ba";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=de8218e1ba";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=de8218e1ba";
+import { runDnsChecks } from "./dns.js?v=de8218e1ba";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=3096f89926";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=3096f89926";
+} from "./i18n.js?v=de8218e1ba";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=de8218e1ba";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=3096f89926";
-import { renderSiteIcon } from "./site-icons.js?v=3096f89926";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=3096f89926";
+} from "./probe.js?v=de8218e1ba";
+import { renderSiteIcon } from "./site-icons.js?v=de8218e1ba";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=de8218e1ba";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=3096f89926";
+} from "./utils.js?v=de8218e1ba";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=3096f89926";
-import { runWebRtcCheck } from "./webrtc.js?v=3096f89926";
+} from "./blockcheck.js?v=de8218e1ba";
+import { runWebRtcCheck } from "./webrtc.js?v=de8218e1ba";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=3096f89926";
+} from "./whoami.js?v=de8218e1ba";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,7 +96,14 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=3096f89926";
+} from "./trace.js?v=de8218e1ba";
+import {
+	buildRealAddressText,
+	loadRealAddressHistory,
+	renderRealAddressHistory,
+	renderRealAddressResult,
+	saveRealAddressHistory,
+} from "./real-address.js?v=de8218e1ba";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -114,6 +121,7 @@ const ROUTES = {
 	"/status": "view-status",
 	"/whois": "view-whois",
 	"/tools": "view-tools",
+	"/address": "view-address",
 };
 
 const ROUTE_ALIASES = {
@@ -236,6 +244,10 @@ const state = {
 	whoamiMode: "disguise",
 	whoamiSimCountry: "AUTO",
 	whoamiOpenRtbExpanded: false,
+	realAddressMode: "ip",
+	realAddressData: null,
+	realAddressHistory: [],
+	realAddressLoading: false,
 	traceStarted: false,
 	traceDirection: "outbound",
 	traceSelectedProbe: { ...CURATED_TRACE_PROBES[0] },
@@ -612,6 +624,13 @@ function onEnterRoute(route, param) {
 	if (route === "/whoami") {
 		state.whoamiStarted = true;
 		runWhoamiDiagnostics();
+		return;
+	}
+
+	if (route === "/address") {
+		state.realAddressHistory = loadRealAddressHistory();
+		renderRealAddressPanels();
+		if (!state.realAddressData && !state.realAddressLoading) runRealAddressGenerate();
 		return;
 	}
 
@@ -1465,12 +1484,14 @@ function renderIpIntelDnsblItems() {
 	grid.innerHTML = list
 		.map((c) => {
 			const badgeCls = c.listed ? "danger" : c.error ? "neutral" : "good";
-			const statusTxt = c.listed ? `${hitText} (${c.code})` : c.error ? errText : cleanText;
+			const code = c.code && c.code !== "undefined" ? ` (${escapeHtml(String(c.code))})` : "";
+			const statusTxt = c.listed ? `${hitText}${code}` : c.error ? errText : cleanText;
+			const rttTxt = Number.isFinite(c.rtt) ? `${c.rtt}ms` : "-";
 			return `
 				<div class="dnsbl-item ${c.listed ? "listed" : ""}">
 					<div>
 						<div class="dnsbl-name">${escapeHtml(c.name)}</div>
-						<div class="dnsbl-cat">${escapeHtml(isEn ? c.categoryEn : c.category)} · ${c.rtt}ms</div>
+						<div class="dnsbl-cat">${escapeHtml(isEn ? (c.categoryEn || c.category) : (c.category || "-"))} · ${rttTxt}</div>
 					</div>
 					<span class="status-chip ${badgeCls}">${escapeHtml(statusTxt)}</span>
 				</div>
@@ -2255,15 +2276,17 @@ function renderIpIntelResult(data, rdap) {
 	const mix = data.trafficMix || null;
 	const trafficMixHtml = mix && Number.isFinite(Number(mix.human))
 		? `<div class="traffic-mix-row">
-				<span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}<small>${escapeHtml(mix.asn || data.asn || "")} · ${isEn ? "ASN-level" : "ASN 级统计"}</small></span>
 				<div class="traffic-mix-figure">
+					<div class="traffic-mix-head"><span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}</span><small>${escapeHtml(mix.asn || data.asn || "")} · ${isEn ? "ASN-level" : "ASN 级统计"}</small></div>
 					<div class="traffic-mix-bar"><span class="traffic-mix-human" style="width:${Math.max(0, Math.min(100, Number(mix.human)))}%"></span></div>
 					<div class="traffic-mix-vals"><span class="is-human">human ${Number(mix.human).toFixed(2)}%</span><span class="is-bot">bot ${Number(mix.bot).toFixed(2)}%</span></div>
 				</div>
 			</div>`
 		: `<div class="traffic-mix-row is-unknown">
-				<span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}</span>
-				<div class="traffic-mix-figure"><div class="traffic-mix-vals">${isEn ? "Insufficient data" : "统计数据不足"}</div></div>
+				<div class="traffic-mix-figure">
+					<div class="traffic-mix-head"><span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}</span></div>
+					<div class="traffic-mix-vals">${isEn ? "Insufficient data" : "统计数据不足"}</div>
+				</div>
 			</div>`;
 
 	// 评分构成说明条
@@ -5507,6 +5530,9 @@ function refreshCurrentView() {
 		case "/whoami":
 			runWhoamiDiagnostics(true);
 			break;
+		case "/address":
+			runRealAddressGenerate();
+			break;
 		case "/gfw":
 			runBlockcheckCurrent(true);
 			break;
@@ -5961,15 +5987,7 @@ function bindStaticClickHandlers() {
 	});
 	document.getElementById("btn-whoami-json")?.addEventListener("click", () => {
 		if (!state.whoamiReport) return;
-		const blob = new Blob([JSON.stringify(state.whoamiReport, null, 2)], { type: "application/json;charset=utf-8" });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement("a");
-		a.href = url;
-		a.download = `whoami-fingerprint-${Date.now()}.json`;
-		document.body.appendChild(a);
-		a.click();
-		a.remove();
-		URL.revokeObjectURL(url);
+		downloadJson(state.whoamiReport, `whoami-fingerprint-${Date.now()}.json`);
 		showToast("已导出 JSON 指纹报告");
 	});
 	document.querySelectorAll("[data-whoami-mode]").forEach((btn) => {
@@ -5993,6 +6011,67 @@ function bindStaticClickHandlers() {
 	document.getElementById("whoami-sim-select")?.addEventListener("change", (e) => {
 		state.whoamiSimCountry = e.target.value || "AUTO";
 		renderWhoamiSimResults();
+	});
+
+	// VIEW 14：真实地址生成器 (#/address) 事件绑定
+	document.querySelectorAll("[data-ra-mode]").forEach((btn) => {
+		btn.addEventListener("click", () => {
+			state.realAddressMode = btn.dataset.raMode === "address" ? "address" : "ip";
+			document.querySelectorAll("[data-ra-mode]").forEach((b) =>
+				b.classList.toggle("is-active", b === btn),
+			);
+			const input = document.getElementById("ra-input");
+			if (input) {
+				input.placeholder = state.realAddressMode === "address"
+					? "街道|城市|州/省|国家，例如 Castro Street|Mountain View|California|United States"
+					: "留空使用当前出口 IP，或输入 IP / 域名";
+				input.value = "";
+			}
+		});
+	});
+	document.getElementById("ra-form")?.addEventListener("submit", (e) => {
+		e.preventDefault();
+		runRealAddressGenerate();
+	});
+	document.getElementById("ra-result")?.addEventListener("click", (e) => {
+		const copyBtn = e.target.closest("[data-ra-copy]");
+		if (copyBtn) {
+			const val = copyBtn.dataset.raCopy;
+			if (val) copyToClipboard(val, copyBtn.dataset.raLabel || "Value");
+		}
+	});
+	document.getElementById("btn-ra-copy")?.addEventListener("click", () => {
+		if (!state.realAddressData) return;
+		copyToClipboard(buildRealAddressText(state.realAddressData, getLang() === "en"), "Real Address Report");
+	});
+	document.getElementById("btn-ra-json")?.addEventListener("click", () => {
+		if (!state.realAddressData) return;
+		downloadJson(state.realAddressData, `real-address-${Date.now()}.json`);
+	});
+	document.getElementById("ra-history")?.addEventListener("click", (e) => {
+		const del = e.target.closest("[data-ra-del]");
+		if (del) {
+			const idx = Number(del.dataset.raDel);
+			state.realAddressHistory.splice(idx, 1);
+			saveRealAddressHistory(state.realAddressHistory);
+			renderRealAddressHistoryPanel();
+			return;
+		}
+		const item = e.target.closest("[data-ra-history]");
+		if (item) {
+			const rec = state.realAddressHistory[Number(item.dataset.raHistory)];
+			if (!rec) return;
+			state.realAddressData = rec;
+			renderRealAddressResultPanel();
+		}
+	});
+	document.getElementById("btn-ra-export-history")?.addEventListener("click", () => {
+		downloadJson(state.realAddressHistory, `real-address-history-${new Date().toISOString().split("T")[0]}.json`);
+	});
+	document.getElementById("btn-ra-clear-history")?.addEventListener("click", () => {
+		state.realAddressHistory = [];
+		saveRealAddressHistory([]);
+		renderRealAddressHistoryPanel();
 	});
 
 	// VIEW 13：全球路由追踪 (#/trace) 事件绑定
@@ -6762,6 +6841,61 @@ async function startTraceAction() {
 			startBtn.disabled = false;
 			startBtn.textContent = t("traceStartBtn");
 		}
+	}
+}
+
+/* VIEW 14：真实地址生成器（#/address） */
+function downloadJson(obj, filename) {
+	const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json;charset=utf-8" });
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = filename;
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	URL.revokeObjectURL(url);
+}
+
+function renderRealAddressResultPanel() {
+	const isEn = getLang() === "en";
+	const box = document.getElementById("ra-result");
+	if (box) box.innerHTML = renderRealAddressResult(state.realAddressData, isEn);
+	const pill = document.getElementById("ra-meta-pill");
+	if (pill) {
+		pill.textContent = state.realAddressLoading
+			? t("raLoading")
+			: state.realAddressData?.ok ? (state.realAddressData.target || t("raReady")) : t("raReady");
+	}
+}
+
+function renderRealAddressHistoryPanel() {
+	const box = document.getElementById("ra-history");
+	if (box) box.innerHTML = renderRealAddressHistory(state.realAddressHistory, getLang() === "en");
+}
+
+async function runRealAddressGenerate() {
+	if (state.realAddressLoading) return;
+	const mode = state.realAddressMode;
+	const input = (document.getElementById("ra-input")?.value || "").trim();
+	state.realAddressLoading = true;
+	renderRealAddressResultPanel();
+	try {
+		const qs = new URLSearchParams({ mode, lang: getLang() });
+		if (input) qs.set("target", input);
+		const res = await fetch("/api/real-address?" + qs.toString());
+		const data = await res.json();
+		state.realAddressData = data;
+		if (data?.ok) {
+			state.realAddressHistory = [data, ...state.realAddressHistory].slice(0, 20);
+			saveRealAddressHistory(state.realAddressHistory);
+			renderRealAddressHistoryPanel();
+		}
+	} catch (e) {
+		state.realAddressData = { ok: false, error: String((e && e.message) || e) };
+	} finally {
+		state.realAddressLoading = false;
+		renderRealAddressResultPanel();
 	}
 }
 

@@ -392,11 +392,11 @@ async function fetchAsnBotClass(asnNumber) {
 
 // 通过 DoH 检查主流邮件/威胁 DNSBL（Cloudflare Worker 不能直发 UDP 53，且 check.torproject.org 常超时）
 const DNSBL_ZONES = [
-  { name: "Spamhaus ZEN", zone: "zen.spamhaus.org", category: "spam", mail: true },
-  { name: "SpamCop", zone: "bl.spamcop.net", category: "spam", mail: true },
-  { name: "SORBS", zone: "dnsbl.sorbs.net", category: "spam", mail: true },
-  { name: "Barracuda", zone: "b.barracudacentral.org", category: "spam", mail: true },
-  { name: "CBL", zone: "cbl.anti-spam.org.cn", category: "spam", mail: true },
+  { name: "Spamhaus ZEN", zone: "zen.spamhaus.org", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
+  { name: "SpamCop", zone: "bl.spamcop.net", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
+  { name: "SORBS", zone: "dnsbl.sorbs.net", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
+  { name: "Barracuda", zone: "b.barracudacentral.org", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
+  { name: "CBL", zone: "cbl.anti-spam.org.cn", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
 ];
 
 function reverseIpv4(ip) {
@@ -416,19 +416,23 @@ async function fetchDnsbl(ip, version) {
     DNSBL_ZONES.map(async (z) => {
       const fqdn = rev + "." + z.zone;
       for (const build of resolvers) {
+        const t0 = Date.now();
         try {
           const d = await fetchJson(build(fqdn), { headers: { accept: "application/dns-json" } }, 4000);
+          const rtt = Date.now() - t0;
           if (!d || typeof d.Status !== "number") continue;
+          const answers = (d.Answer || []).map((a) => a.data).filter(Boolean);
           const listed = d.Status === 0 && Array.isArray(d.Answer) && d.Answer.length > 0
-            && !d.Answer.some((a) => /need\.to\.know\.only|not\.listed|127\.0\.0\.1|127\.0\.0\.2|127\.0\.0\.3|127\.0\.0\.9/.test(String(a.data || "")));
-          results.push({ ...z, query: fqdn, listed, answers: (d.Answer || []).map((a) => a.data).filter(Boolean), error: "" });
+            && !answers.some((data) => /need\.to\.know\.only|not\.listed|127\.0\.0\.1|127\.0\.0\.2|127\.0\.0\.3|127\.0\.0\.9/.test(String(data)));
+          const code = listed ? (answers.find((data) => /^127\./.test(String(data))) || "127.0.0.x") : "";
+          results.push({ ...z, query: fqdn, listed, code, rtt, answers, error: "" });
           okCount += 1;
           return;
         } catch (e) {
           // 换下一个 DoH 解析器
         }
       }
-      results.push({ ...z, query: fqdn, listed: false, answers: [], error: "resolver unavailable" });
+      results.push({ ...z, query: fqdn, listed: false, code: "", rtt: null, answers: [], error: "resolver unavailable" });
     }),
   );
   results.sort((x, y) => DNSBL_ZONES.findIndex((z) => z.zone === x.zone) - DNSBL_ZONES.findIndex((z) => z.zone === y.zone));
@@ -461,6 +465,56 @@ async function fetchTorExit(ip) {
     return torCache.set.has(ip);
   } catch (e) {
     return null;
+  }
+}
+
+// ip.net.coffee 公开查询接口：返回 trust_score（0-100 可信度，越高越干净）
+async function fetchNetCoffee(target) {
+  const d = await fetchJson("https://ip.net.coffee/api/ip/lookup/" + encodeURIComponent(target), {}, 6500);
+  if (!d || typeof d.trust_score !== "number") throw new Error("net.coffee 评分不可用");
+  return {
+    trustScore: Math.max(0, Math.min(100, Math.round(d.trust_score))),
+    isDatacenter: d.is_datacenter === true,
+    isProxy: d.is_proxy === true,
+    isResidential: d.isResidential === true,
+    abuserScore: d.abuser_score || "",
+    cidrs: d.cidr || "",
+  };
+}
+
+// IPPure 风控系数：GET /api/info/ip-risk/{ip}，同样走 x-k / x-t HMAC 握手
+async function fetchIppureRisk(target) {
+  const url = "https://api.123169.xyz/api/info/ip-risk/" + encodeURIComponent(target);
+  const headers = {
+    "user-agent": "Mozilla/5.0 (compatible; dingdang-ip-test/1.0)",
+    origin: "https://ippure.com",
+    referer: "https://ippure.com/",
+    accept: "application/json",
+  };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const init = await fetch(url, { signal: controller.signal, headers });
+    const key = init.headers.get("x-k");
+    const ts = init.headers.get("x-t");
+    let res = init;
+    if (key && ts) {
+      const enc = new TextEncoder();
+      const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const msg = ["GET", url, "", ts].join("-");
+      const sigBuf = await crypto.subtle.sign("HMAC", k, enc.encode(msg));
+      const sig = Array.from(new Uint8Array(sigBuf), (v) => v.toString(16).padStart(2, "0")).join("");
+      res = await fetch(url, {
+        signal: controller.signal,
+        headers: { ...headers, "x-k": key, "x-t": ts + "-" + sig },
+      });
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    if (!d || d.ok !== true || !d.data || typeof d.data.risk_score !== "number") return null;
+    return Math.max(0, Math.min(100, Math.round(d.data.risk_score)));
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -544,7 +598,17 @@ function buildIntel(ip, lang, a, b, risk = {}) {
     }
   }
   score = Math.max(0, Math.min(100, score));
-  const riskScore = 100 - score;
+  const localRisk = 100 - score;
+
+  // 综合风险系数：本地透明扣分模型 + IPPure 服务端风控系数各占一半
+  // IPPure 不可用时自动退回本地分；Tor 出口强制 90 分底线。
+  const blendParts = [{ v: localRisk, w: 0.5 }];
+  if (typeof risk.ippureRisk === "number") blendParts.push({ v: risk.ippureRisk, w: 0.5 });
+  const blendWeight = blendParts.reduce((acc, p) => acc + p.w, 0);
+  let riskScore = Math.round(blendParts.reduce((acc, p) => acc + p.v * p.w, 0) / blendWeight);
+  if (risk.torExit === true) riskScore = Math.max(riskScore, 90);
+  riskScore = Math.max(0, Math.min(100, riskScore));
+  score = 100 - riskScore;
 
   // 评测风控库矩阵：只列真正返回的库，未接入/失败不伪装成安全
   const libraries = [];
@@ -570,6 +634,32 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       ipType: sc.risk || "-",
       summaryZh: `欺诈分 ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · 外部黑名单命中" : ""}`,
       summaryEn: `fraud score ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · external blacklist hit" : ""}`,
+    });
+  }
+  if (typeof risk.ippureRisk === "number") {
+    libraries.push({
+      name: "IPPure",
+      nameEn: "IPPure",
+      ok: true,
+      riskScore: risk.ippureRisk,
+      riskLevel: riskMeta(risk.ippureRisk),
+      ipType: "-",
+      summaryZh: `IPPure 系数 ${risk.ippureRisk}%`,
+      summaryEn: `IPPure risk ${risk.ippureRisk}%`,
+    });
+  }
+  const nc = risk.netcoffee;
+  if (nc) {
+    const ncRisk = 100 - nc.trustScore;
+    libraries.push({
+      name: "Net.Coffee",
+      nameEn: "Net.Coffee",
+      ok: true,
+      riskScore: ncRisk,
+      riskLevel: riskMeta(ncRisk),
+      ipType: nc.isDatacenter ? "hosting" : nc.isResidential ? "residential" : "-",
+      summaryZh: `可信度 ${nc.trustScore}/100（换算风险 ${ncRisk}%）${nc.isProxy ? " · 代理" : ""}${nc.abuserScore ? ` · 滥用 ${nc.abuserScore}` : ""}`,
+      summaryEn: `trust ${nc.trustScore}/100 (risk ${ncRisk}%)${nc.isProxy ? " · proxy" : ""}${nc.abuserScore ? ` · abuser ${nc.abuserScore}` : ""}`,
     });
   }
   const dnsblChecks = risk.dnsbl?.checks || [];
@@ -783,7 +873,7 @@ export async function intel(target, lang = "zh") {
   const hit = intelCache.get(cacheKey);
   if (hit && Date.now() - hit.t < INTEL_TTL) return hit.data;
 
-  const [aRes, bRes, infoRes, pcRes, scRes, rdapRes, dnsblRes, torRes] = await Promise.allSettled([
+  const [aRes, bRes, infoRes, pcRes, scRes, rdapRes, dnsblRes, torRes, ncRes, ippureRes] = await Promise.allSettled([
     directA ? Promise.resolve(directA) : fetchIpApi(query, lang),
     fetchIpWho(query),
     fetchIpInfo(query),
@@ -792,6 +882,8 @@ export async function intel(target, lang = "zh") {
     fetchRdapCidr(query),
     fetchDnsbl(query, isIp(query) && query.includes(":") ? "IPv6" : "IPv4"),
     fetchTorExit(query),
+    fetchNetCoffee(query),
+    fetchIppureRisk(query),
   ]);
   const settled = (r) => (r.status === "fulfilled" ? r.value : null);
   const a = settled(aRes);
@@ -814,6 +906,8 @@ export async function intel(target, lang = "zh") {
     rdap: settled(rdapRes),
     dnsbl: settled(dnsblRes),
     torExit: settled(torRes),
+    netcoffee: settled(ncRes),
+    ippureRisk: settled(ippureRes),
     botClass: null,
   };
   if (asnNumber) {
