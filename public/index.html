@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=14f5baa965" />
-    <script src="/vendor/leaflet/leaflet.js?v=14f5baa965"></script>
-    <link rel="stylesheet" href="/css/style.css?v=14f5baa965" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=18058c3eb3" />
+    <script src="/vendor/leaflet/leaflet.js?v=18058c3eb3"></script>
+    <link rel="stylesheet" href="/css/style.css?v=18058c3eb3" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -360,7 +360,7 @@
               <span class="accent-dot tone-blue"></span>
               <div>
                 <h2 class="card-title" data-i18n="secLookupTitle">IP 纯净度评分与深度情报体检</h2>
-                <div class="card-subtitle" data-i18n="homePuritySub">聚焦 IP 本身纯净度：多库类型投票、客观欺诈/滥用分、16 路黑名单与多源位置对照；支持输入任意 IP / 域名手动体检</div>
+                <div class="card-subtitle" data-i18n="homePuritySub">聚焦 IP 本身纯净度：多库类型投票、客观欺诈/滥用分、外部黑名单与多源位置对照；支持输入任意 IP / 域名手动体检</div>
               </div>
             </div>
             <div class="header-actions">
@@ -410,7 +410,7 @@
             <div class="is-loading-pulse" data-i18n="loading">正在自动体检当前出口 IP 纯净度与多库情报...</div>
           </div>
           <p id="lookup-hint" class="report-hint" hidden data-i18n="lookupHint">
-            整合 Scamalytics、ipapi.is、IPinfo、IP2Location、16 路黑名单、RIR 原生/广播判定、多源定位防送中与坐标地图。
+            整合 Scamalytics、ProxyCheck、IPinfo、ipwho.is、ip-api.com 与 RIR 原生/广播判定、多源定位防送中与坐标地图；未接入项显示「未检测」。
           </p>
         </div>
       </section>
@@ -1769,6 +1769,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=14f5baa965"></script>
+    <script type="module" src="/js/main.js?v=18058c3eb3"></script>
 </body>
 </html>

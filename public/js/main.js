@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=14f5baa965";
+} from "./ai-cf.js?v=18058c3eb3";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=14f5baa965";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=14f5baa965";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=14f5baa965";
-import { runDnsChecks } from "./dns.js?v=14f5baa965";
+} from "./card-export.js?v=18058c3eb3";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=18058c3eb3";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=18058c3eb3";
+import { runDnsChecks } from "./dns.js?v=18058c3eb3";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=14f5baa965";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=14f5baa965";
+} from "./i18n.js?v=18058c3eb3";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=18058c3eb3";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=14f5baa965";
-import { renderSiteIcon } from "./site-icons.js?v=14f5baa965";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=14f5baa965";
+} from "./probe.js?v=18058c3eb3";
+import { renderSiteIcon } from "./site-icons.js?v=18058c3eb3";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=18058c3eb3";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=14f5baa965";
+} from "./utils.js?v=18058c3eb3";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=14f5baa965";
-import { runWebRtcCheck } from "./webrtc.js?v=14f5baa965";
+} from "./blockcheck.js?v=18058c3eb3";
+import { runWebRtcCheck } from "./webrtc.js?v=18058c3eb3";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=14f5baa965";
+} from "./whoami.js?v=18058c3eb3";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,7 +96,7 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=14f5baa965";
+} from "./trace.js?v=18058c3eb3";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -1335,7 +1335,7 @@ function renderSummaryCards() {
 }
 
 /* ==========================================================================
-   五、VIEW 2：IP 评分 (#/ip) — 场景评估 / RPKI / 3 源对比 / SVG BGP / 11 路 DNSBL
+   五、VIEW 2：IP 评分 (#/ip) — 场景评估 / RPKI / 多源对比 / SVG BGP / 外部黑名单
    ========================================================================== */
 const ASN_SHORT_NAMES = {
 	AS174: "Cogent",
@@ -1636,23 +1636,22 @@ function renderOriginBadgesHtml(data) {
 
 function renderSecurityFlagsHtml(securityFlags, isEn, compact = false, blSummary = null) {
 	const sec = securityFlags || {};
-	const highBlHit = Boolean((blSummary?.listedCount || 0) > 0);
-	const mailBlHit = Boolean((blSummary?.mailCount || 0) > 0);
+	const highBlHit = typeof blSummary?.listedCount === "number" ? blSummary.listedCount > 0 : null;
+	const mailBlHit = typeof blSummary?.mailCount === "number" ? blSummary.mailCount > 0 : null;
 	const items = [
-		{ flag: Boolean(sec.datacenter), zh: "机房 / 服务器", en: "Datacenter", severity: "warn" },
+		{ flag: typeof sec.datacenter === "boolean" ? sec.datacenter : null, zh: "机房 / 服务器", en: "Datacenter", severity: "warn" },
 		{ flag: highBlHit, zh: "高危黑名单", en: "Threat Blacklist", severity: "danger" },
 		{ flag: mailBlHit, zh: "邮件策略名单", en: "Mail Blocklist", severity: "warn" },
-		{ flag: Boolean(sec.abuser), zh: "历史滥用记录", en: "Abuse Record", severity: "danger" },
-		{ flag: Boolean(sec.bot), zh: "爬虫 / 僵尸机", en: "Bot / Crawler", severity: "warn" },
-		{ flag: Boolean(sec.tor), zh: "Tor 匿名出口", en: "Tor Exit", severity: "danger" },
+		{ flag: typeof sec.abuser === "boolean" ? sec.abuser : null, zh: "历史滥用记录", en: "Abuse Record", severity: "danger" },
+		{ flag: typeof sec.bot === "boolean" ? sec.bot : null, zh: "爬虫 / 僵尸机", en: "Bot / Crawler", severity: "warn" },
+		{ flag: typeof sec.tor === "boolean" ? sec.tor : null, zh: "Tor 匿名出口", en: "Tor Exit", severity: "danger" },
 	];
 	return `
 		<div class="nq-sec-grid${compact ? " is-compact" : ""}">
 			${items
 				.map((d) => {
-					const hit = d.flag;
-					const cls = hit ? `is-${d.severity}` : "is-safe";
-					const valText = hit ? (isEn ? "Detected" : "检出") : (isEn ? "Clean" : "安全");
+					const cls = d.flag === null ? "is-unknown" : d.flag ? `is-${d.severity}` : "is-safe";
+					const valText = d.flag === null ? (isEn ? "Not Checked" : "未检测") : d.flag ? (isEn ? "Detected" : "检出") : (isEn ? "Clean" : "安全");
 					return `
 						<div class="nq-sec-item ${cls}">
 							<span class="nq-sec-dot" aria-hidden="true"></span>
@@ -2025,10 +2024,11 @@ function buildNqTextReport(data, rdap) {
 	const nq = data.nq || {};
 	const sec = nq.securityFlags || {};
 	const blSummary = nq.blacklistSummary || {
-		listedCount: data.dnsbl?.listedCount || 0,
-		mailCount: data.dnsbl?.mailCount || 0,
-		total: data.dnsbl?.total || 16,
+		listedCount: data.dnsbl?.total ? (data.dnsbl.listedCount || 0) : null,
+		mailCount: data.dnsbl?.total ? (data.dnsbl.mailCount || 0) : null,
+		total: data.dnsbl?.total || 0,
 	};
+	const tri = (v) => (typeof v === "boolean" ? (v ? "Y" : "N") : "未检测");
 	const riskTier = nq.riskLevel?.zh || classifyRiskClient(nq.riskScore).label;
 	const regText = orig.registeredCountry ? `${orig.registeredCountryZh || orig.registeredCountry} (${orig.registeredCountry})` : "-";
 	const useText = orig.usageCountry ? `${orig.usageCountryZh || orig.usageCountry} (${orig.usageCountry})` : data.countryCode || "-";
@@ -2064,10 +2064,11 @@ function buildNqTextReport(data, rdap) {
 		`多库类型   : ${typeVotesLine}`,
 		`------------------------------------------------------------------`,
 		`纯净度系数 : 风险 ${nq.riskScore ?? 100 - data.score}% (${riskTier}) | 纯净度 ${data.score}/100`,
+		...(data.trafficMix ? [`人机流量比 : human ${Number(data.trafficMix.human).toFixed(2)}% | bot ${Number(data.trafficMix.bot).toFixed(2)}% (${data.trafficMix.asn || "-"} · ASN 级统计)`] : []),
 		`多库评分   : ${riskBarsLine}`,
 		`多库因子   : ${factorLine}`,
-		`威胁黑名单 : ${blSummary.listedCount}/${blSummary.total} 高危命中 (邮件政策: ${blSummary.mailCount})`,
-		`纯净指标   : DC=${yesNo(sec.datacenter)} | ThreatBL=${yesNo(blSummary.listedCount > 0)} | MailBL=${yesNo(blSummary.mailCount > 0)} | Abuser=${yesNo(sec.abuser)} | Bot=${yesNo(sec.bot)} | Tor=${yesNo(sec.tor)}`,
+		`威胁黑名单 : ${typeof blSummary.listedCount === "number" ? `${blSummary.listedCount}/${blSummary.total} 高危命中` : "未检测"} (邮件政策: ${typeof blSummary.mailCount === "number" ? blSummary.mailCount : "未检测"})`,
+		`纯净指标   : DC=${tri(sec.datacenter)} | ThreatBL=${tri(typeof blSummary.listedCount === "number" ? blSummary.listedCount > 0 : null)} | MailBL=${tri(typeof blSummary.mailCount === "number" ? blSummary.mailCount > 0 : null)} | Abuser=${tri(sec.abuser)} | Bot=${tri(sec.bot)} | Tor=${tri(sec.tor)}`,
 		`------------------------------------------------------------------`,
 		`多源定位   : ${(data.geoCompare?.sources || []).map((s) => `${s.provider}[${s.countryCode || s.country || "-"}]`).join(" | ")}`,
 		`送中判定   : ${data.geoCompare?.googleCnRisk?.titleZh || "-"} (最大坐标差 ${data.geoCompare?.maxDistanceKm ?? 0} km)`,
@@ -2213,12 +2214,23 @@ function renderIpIntelResult(data, rdap) {
 	const riskScore = typeof nq.riskScore === "number" ? nq.riskScore : Math.max(0, 100 - (data.score ?? 100));
 	const riskMeta = classifyRiskClient(riskScore, nq.riskLevel);
 	const blSummary = nq.blacklistSummary || {
-		listedCount: data.dnsbl?.listedCount || 0,
-		mailCount: data.dnsbl?.mailCount || 0,
-		total: data.dnsbl?.total || 11,
+		listedCount: data.dnsbl?.total ? (data.dnsbl.listedCount || 0) : null,
+		mailCount: data.dnsbl?.total ? (data.dnsbl.mailCount || 0) : null,
+		total: data.dnsbl?.total || 0,
 	};
 
 	const scoreStyle = getPurityScoreStyle(data.score, isEn);
+	const mix = data.trafficMix || null;
+	const trafficMixHtml = mix && Number.isFinite(Number(mix.human))
+		? `<div class="traffic-mix-row">
+				<span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}<small>${escapeHtml(mix.asn || data.asn || "")} · ${isEn ? "ASN-level" : "ASN 级统计"}</small></span>
+				<div class="traffic-mix-bar"><span class="traffic-mix-human" style="width:${Math.max(0, Math.min(100, Number(mix.human)))}%"></span></div>
+				<span class="traffic-mix-vals"><span class="is-human">human ${Number(mix.human).toFixed(2)}%</span><span class="is-bot">bot ${Number(mix.bot).toFixed(2)}%</span></span>
+			</div>`
+		: `<div class="traffic-mix-row is-unknown">
+				<span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}</span>
+				<span class="traffic-mix-vals">${isEn ? "Insufficient data" : "统计数据不足"}</span>
+			</div>`;
 
 	// 评分构成说明条
 	const factors = Array.isArray(data.scoreFactors) ? data.scoreFactors : [];
@@ -2391,7 +2403,7 @@ function renderIpIntelResult(data, rdap) {
 		`;
 	}
 
-	// 5 开源黑名单 + 11 路 DoH DNSBL 合计 16 路
+	// 外部黑名单与风控矩阵按实际成功返回的源展示，未接入项显示「未检测」
 	const extBls = Array.isArray(nq.extBlacklists) ? nq.extBlacklists : [];
 	const extBlHtml = extBls.length
 		? `
@@ -2497,6 +2509,7 @@ function renderIpIntelResult(data, rdap) {
 
 		<div class="ippure-report-shell">
 			${renderRiskRulerHtml(riskScore, t("riskMeterComposite"), t("riskMeterSub"), nq.riskLevel, false)}
+			${trafficMixHtml}
 			${subRulersHtml}
 			${factorsHtml}
 		</div>
@@ -2633,7 +2646,7 @@ function renderBatchIntelResult(results) {
 										</td>
 										<td>${renderRegionHtml(use, `${reg} → ${use} · ${orig.rirFull || orig.rir || "-"}`, false)}<div class="card-subtitle">${escapeHtml(d.asn || "-")}</div></td>
 										<td><span class="status-chip ${riskCls} num">${risk}% · ${escapeHtml(meta.label)}</span></td>
-										<td><span class="status-chip ${bl.listedCount === 0 ? "good" : "danger"} num">${bl.listedCount}/${bl.total}</span></td>
+										<td><span class="status-chip ${typeof bl.listedCount !== "number" ? "neutral" : bl.listedCount === 0 ? "good" : "danger"} num">${typeof bl.listedCount === "number" ? `${bl.listedCount}/${bl.total}` : "未检测"}</span></td>
 										<td class="card-subtitle">${escapeHtml(consensusTxt)} · ${escapeHtml(driftTxt)}</td>
 									</tr>
 								`;

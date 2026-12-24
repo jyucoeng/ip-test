@@ -264,7 +264,105 @@ async function fetchIpWho(target) {
   return d;
 }
 
-function buildIntel(ip, lang, a, b) {
+async function fetchIpInfo(target) {
+  const d = await fetchJson("https://ipinfo.io/" + encodeURIComponent(target) + "/json", {}, 6500);
+  if (!d || !d.ip) throw new Error("ipinfo.io 查询失败");
+  return d;
+}
+
+// proxycheck.io 免费额度：1000 次/天，无需 Key；返回 risk / proxy / type / 网段
+async function fetchProxyCheck(target) {
+  const d = await fetchJson(
+    "https://proxycheck.io/v2/" + encodeURIComponent(target) + "?risk=1&vpn=1&asn=1",
+    {},
+    6500,
+  );
+  if (!d || d.status !== "ok" || !d[target]) throw new Error("proxycheck.io 查询失败");
+  return d[target];
+}
+
+// Scamalytics 公开查询页内嵌 "IP Fraud Risk API" JSON，含 score / risk / is_blacklisted_external
+async function fetchScamalytics(target) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const res = await fetch("https://scamalytics.com/ip/" + encodeURIComponent(target), {
+      signal: controller.signal,
+      headers: {
+        "user-agent": "Mozilla/5.0 (compatible; dingdang-ip-test/1.0)",
+        accept: "text/html",
+      },
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const html = await res.text();
+    const m = html.match(/"ip"\s*:\s*"[^"]+"\s*,\s*"score"\s*:\s*"(\d+)"\s*,\s*"risk"\s*:\s*"([^"]+)"([\s\S]{0,400}?\})/);
+    if (!m) throw new Error("Scamalytics 评分不可用");
+    const score = Number(m[1]);
+    if (!Number.isFinite(score)) throw new Error("Scamalytics 评分无效");
+    let obj = {};
+    try {
+      obj = JSON.parse(m[0].slice(m[0].indexOf("{"))) || {};
+    } catch (e) {
+      obj = {};
+    }
+    return {
+      score,
+      risk: m[2],
+      isBlacklistedExternal: obj.is_blacklisted_external === true,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// IPPure ASN 人机流量比：GET /api/info/asn/botclass/{ASN}
+// 握手：先无签名请求拿响应头 x-k（HMAC 密钥）与 x-t（服务端时间戳），
+// 再对 "GET-{url}-{emptyBody}-{serverTime}" 做 HMAC-SHA256，带 x-k 与 "{serverTime}-{sig}" 重试。
+async function fetchAsnBotClass(asnNumber) {
+  if (!asnNumber) return null;
+  const url = "https://api.123169.xyz/api/info/asn/botclass/" + encodeURIComponent(String(asnNumber));
+  const headers = {
+    "user-agent": "Mozilla/5.0 (compatible; dingdang-ip-test/1.0)",
+    origin: "https://ippure.com",
+    referer: "https://ippure.com/",
+    accept: "application/json",
+  };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const init = await fetch(url, { signal: controller.signal, headers });
+    const key = init.headers.get("x-k");
+    const ts = init.headers.get("x-t");
+    let res = init;
+    if (key && ts) {
+      const enc = new TextEncoder();
+      const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      const msg = ["GET", url, "", ts].join("-");
+      const sigBuf = await crypto.subtle.sign("HMAC", k, enc.encode(msg));
+      const sig = Array.from(new Uint8Array(sigBuf), (v) => v.toString(16).padStart(2, "0")).join("");
+      res = await fetch(url, {
+        signal: controller.signal,
+        headers: { ...headers, "x-k": key, "x-t": ts + "-" + sig },
+      });
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    if (!d || d.ok !== true || !d.data) return null;
+    const human = Number(d.data.human);
+    const bot = Number(d.data.bot);
+    if (!Number.isFinite(human) || !Number.isFinite(bot)) return null;
+    return {
+      asn: "AS" + asnNumber,
+      human: Math.round(human * 100) / 100,
+      bot: Math.round(bot * 100) / 100,
+      source: "IPPure ASN BotClass",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function buildIntel(ip, lang, a, b, risk = {}) {
   const country = a?.country || b?.country || "";
   const countryCode = a?.countryCode || b?.country_code || "";
   const region = a?.regionName || b?.region || "";
@@ -317,8 +415,85 @@ function buildIntel(ip, lang, a, b) {
       scoreFactors.push({ ok: true, textZh: "未见代理 / VPN 标记", textEn: "No proxy / VPN flag", delta: 0 });
     }
   }
+
+  // 真实风控库参与打分：ProxyCheck 风险分 + Scamalytics 欺诈分，均按实测值扣分
+  const pc = risk.proxycheck;
+  const sc = risk.scamalytics;
+  let pcRisk = null;
+  let scRisk = null;
+  if (pc) {
+    const raw = Number(pc.risk);
+    pcRisk = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : null;
+    const proxyHit = String(pc.proxy || "").toLowerCase() === "yes";
+    if (pcRisk !== null && pcRisk > 0) {
+      const delta = -Math.round(pcRisk * 0.5);
+      score += delta;
+      scoreFactors.push({
+        ok: false,
+        textZh: `ProxyCheck 风险 ${pcRisk}%`,
+        textEn: `ProxyCheck risk ${pcRisk}%`,
+        delta,
+      });
+    } else if (pcRisk === 0) {
+      scoreFactors.push({ ok: true, textZh: "ProxyCheck 风险 0%", textEn: "ProxyCheck risk 0%", delta: 0 });
+    }
+    if (proxyHit) {
+      score -= 20;
+      scoreFactors.push({ ok: false, textZh: "ProxyCheck 判定代理 / VPN", textEn: "ProxyCheck flagged proxy / VPN", delta: -20 });
+    }
+  }
+  if (sc) {
+    scRisk = Math.max(0, Math.min(100, Math.round(sc.score)));
+    if (scRisk > 0) {
+      const delta = -Math.round(scRisk * 0.5);
+      score += delta;
+      scoreFactors.push({
+        ok: false,
+        textZh: `Scamalytics 欺诈分 ${scRisk}`,
+        textEn: `Scamalytics fraud score ${scRisk}`,
+        delta,
+      });
+    } else {
+      scoreFactors.push({ ok: true, textZh: "Scamalytics 欺诈分 0", textEn: "Scamalytics fraud score 0", delta: 0 });
+    }
+  }
   score = Math.max(0, Math.min(100, score));
   const riskScore = 100 - score;
+
+  // 评测风控库矩阵：只列真正返回的库，未接入/失败不伪装成安全
+  const libraries = [];
+  if (pc) {
+    libraries.push({
+      name: "ProxyCheck.io",
+      nameEn: "ProxyCheck.io",
+      ok: true,
+      riskScore: pcRisk,
+      riskLevel: pcRisk === null ? null : riskMeta(pcRisk),
+      ipType: pc.type || "-",
+      summaryZh: [pcRisk === null ? "风险分不可用" : `风险 ${pcRisk}%`, String(pc.proxy || "").toLowerCase() === "yes" ? "代理/VPN" : "未见代理标记", pc.range ? `网段 ${pc.range}` : ""].filter(Boolean).join(" · "),
+      summaryEn: [pcRisk === null ? "risk unavailable" : `risk ${pcRisk}%`, String(pc.proxy || "").toLowerCase() === "yes" ? "proxy/VPN" : "no proxy flag", pc.range ? `range ${pc.range}` : ""].filter(Boolean).join(" · "),
+    });
+  }
+  if (sc) {
+    libraries.push({
+      name: "Scamalytics",
+      nameEn: "Scamalytics",
+      ok: true,
+      riskScore: scRisk,
+      riskLevel: riskMeta(scRisk),
+      ipType: sc.risk || "-",
+      summaryZh: `欺诈分 ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · 外部黑名单命中" : ""}`,
+      summaryEn: `fraud score ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · external blacklist hit" : ""}`,
+    });
+  }
+  const securityFlags = {
+    datacenter: a ? Boolean(a.hosting) : null,
+    abuser: sc ? sc.isBlacklistedExternal : null,
+    bot: scRisk !== null ? scRisk >= 50 : null,
+    tor: pc ? String(pc.type || "").toLowerCase().includes("tor") : null,
+  };
+  const checkedLibraries = libraries.length;
+  const checkedBlacklists = sc || pc ? 1 : 0;
 
   const sources = [];
   if (a) {
@@ -341,15 +516,49 @@ function buildIntel(ip, lang, a, b) {
       isp: b.connection?.isp || b.connection?.org || "",
     });
   }
+  if (risk.ipinfo) {
+    const info = risk.ipinfo;
+    const [infoLat, infoLon] = String(info.loc || "").split(",").map(Number);
+    sources.push({
+      provider: "ipinfo.io",
+      country: info.country || "",
+      countryCode: info.country || "",
+      region: info.region || "",
+      city: info.city || "",
+      isp: info.org || "",
+      latitude: Number.isFinite(infoLat) ? infoLat : undefined,
+      longitude: Number.isFinite(infoLon) ? infoLon : undefined,
+    });
+  }
+  if (risk.proxycheck) {
+    const pc = risk.proxycheck;
+    sources.push({
+      provider: "proxycheck.io",
+      country: pc.country || "",
+      countryCode: pc.isocode || "",
+      region: pc.region || "",
+      city: pc.city || "",
+      isp: pc.provider || "",
+      latitude: Number.isFinite(Number(pc.latitude)) ? Number(pc.latitude) : undefined,
+      longitude: Number.isFinite(Number(pc.longitude)) ? Number(pc.longitude) : undefined,
+    });
+  }
   let maxDistanceKm = 0;
-  if (a && b) {
-    const d = haversineKm(
-      Number(a.lat),
-      Number(a.lon),
-      Number(b.latitude),
-      Number(b.longitude),
-    );
-    if (Number.isFinite(d)) maxDistanceKm = Math.round(d);
+  const coords = [];
+  if (a && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon))) coords.push([Number(a.lat), Number(a.lon)]);
+  if (b && Number.isFinite(Number(b.latitude)) && Number.isFinite(Number(b.longitude))) coords.push([Number(b.latitude), Number(b.longitude)]);
+  if (risk.ipinfo && Number.isFinite(Number(String(risk.ipinfo.loc || "").split(",")[0])) && Number.isFinite(Number(String(risk.ipinfo.loc || "").split(",")[1]))) {
+    const [la, lo] = String(risk.ipinfo.loc).split(",").map(Number);
+    coords.push([la, lo]);
+  }
+  if (risk.proxycheck && Number.isFinite(Number(risk.proxycheck.latitude)) && Number.isFinite(Number(risk.proxycheck.longitude))) {
+    coords.push([Number(risk.proxycheck.latitude), Number(risk.proxycheck.longitude)]);
+  }
+  for (let i = 0; i < coords.length; i++) {
+    for (let j = i + 1; j < coords.length; j++) {
+      const d = haversineKm(coords[i][0], coords[i][1], coords[j][0], coords[j][1]);
+      if (Number.isFinite(d)) maxDistanceKm = Math.max(maxDistanceKm, Math.round(d));
+    }
   }
 
   const isCn = countryCode === "CN";
@@ -397,38 +606,44 @@ function buildIntel(ip, lang, a, b) {
     score,
     scoreFactors,
     source: a ? "ip-api.com" : "ipwho.is",
+    trafficMix: risk.botClass || null,
     origin: {
       registeredCountry: countryCode,
       registeredCountryZh: a?.country || b?.country || "",
       registeredCountryEn: b?.country || a?.country || "",
       usageCountry: countryCode,
-      rir: "",
-      rirFull: "",
+      rir: risk.ipwho?.connection?.rir || "",
+      rirFull: risk.ipwho?.connection?.rir || "",
       netname: asOrganization || org || isp,
-      ipRange: "",
+      ipRange: risk.proxycheck?.range || "",
       isNative: true,
       isBroadcast: false,
     },
     nq: {
       riskScore,
       riskLevel: riskMeta(riskScore),
-      libraries: [],
-      securityFlags: {
-        datacenter: Boolean(a?.hosting),
-        abuser: false,
-        bot: false,
-        tor: false,
+      libraries,
+      securityFlags,
+      blacklistSummary: {
+        listedCount: sc?.isBlacklistedExternal ? 1 : sc ? 0 : null,
+        mailCount: null,
+        total: checkedBlacklists,
+        checked: checkedBlacklists,
       },
-      blacklistSummary: { listedCount: 0, mailCount: 0, total: 11 },
       extBlacklists: [],
       ipTypeConsensus: {
         summaryZh:
-          "出口类型判定：" + ipTypeLabelZh + (a?.proxy ? "（同时带代理 / VPN 标记）" : ""),
+          "出口类型判定：" + ipTypeLabelZh + (a?.proxy || String(pc?.proxy || "").toLowerCase() === "yes" ? "（同时带代理 / VPN 标记）" : ""),
         summaryEn:
-          "Egress type: " + ipTypeLabelEn + (a?.proxy ? " (also flagged as proxy / VPN)" : ""),
+          "Egress type: " + ipTypeLabelEn + (a?.proxy || String(pc?.proxy || "").toLowerCase() === "yes" ? " (also flagged as proxy / VPN)" : ""),
       },
     },
-    dnsbl: { applicable: false, checks: [], listedCount: 0, mailCount: 0, total: 11 },
+    dnsbl: { applicable: false, checks: [], listedCount: 0, mailCount: 0, total: 0 },
+    dataCoverage: {
+      geoSources: sources.length,
+      riskLibraries: checkedLibraries,
+      blacklistChecks: checkedBlacklists,
+    },
     geoCompare: {
       sources,
       maxDistanceKm,
@@ -476,12 +691,16 @@ export async function intel(target, lang = "zh") {
   const hit = intelCache.get(cacheKey);
   if (hit && Date.now() - hit.t < INTEL_TTL) return hit.data;
 
-  const [aRes, bRes] = await Promise.allSettled([
+  const [aRes, bRes, infoRes, pcRes, scRes] = await Promise.allSettled([
     directA ? Promise.resolve(directA) : fetchIpApi(query, lang),
     fetchIpWho(query),
+    fetchIpInfo(query),
+    fetchProxyCheck(query),
+    fetchScamalytics(query),
   ]);
-  const a = aRes.status === "fulfilled" ? aRes.value : null;
-  const b = bRes.status === "fulfilled" ? bRes.value : null;
+  const settled = (r) => (r.status === "fulfilled" ? r.value : null);
+  const a = settled(aRes);
+  const b = settled(bRes);
   if (!a && !b) {
     const msg =
       (aRes.status === "rejected" && aRes.reason && aRes.reason.message) ||
@@ -490,7 +709,19 @@ export async function intel(target, lang = "zh") {
     throw new Error(msg);
   }
 
-  const data = buildIntel(query, lang, a, b);
+  const asnNumber =
+    Number(String(a?.as || "").match(/^AS(\d+)/)?.[1] || b?.connection?.asn || 0) || 0;
+  const risk = {
+    ipinfo: settled(infoRes),
+    proxycheck: settled(pcRes),
+    scamalytics: settled(scRes),
+    ipwho: b,
+    botClass: null,
+  };
+  if (asnNumber) {
+    risk.botClass = await fetchAsnBotClass(asnNumber).catch(() => null);
+  }
+  const data = buildIntel(query, lang, a, b, risk);
   if (intelCache.size >= 500) {
     const oldest = intelCache.keys().next().value;
     if (oldest) intelCache.delete(oldest);
