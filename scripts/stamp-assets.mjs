@@ -7,10 +7,14 @@
  * 这里按 JS/CSS 内容计算一个短哈希，写入：
  *   - public/js/*.js 里的相对 import（./xxx.js -> ./xxx.js?v=<hash>）
  *   - public/index.html 里的 style.css / main.js / leaflet 引用
+ *   - public/index.html 底部 <footer> 的人工语义版本号（APP_VERSION）
  * index.html 是 max-age=0，每次都会取新的版本号。
  *
+ * 发布时改 APP_VERSION（如 v1.0.1）再运行本脚本或重新部署即可。
  * 用法：node scripts/stamp-assets.mjs
  */
+
+const APP_VERSION = "v1.0.1";
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -73,6 +77,11 @@ for (const [re, replacement] of htmlRefs) {
     htmlChanges += 1;
     return replacement;
   });
+}
+const footerRe = /(<footer\b[^>]*\bdata-app-version=")[^"]*("[\s\S]*?<span id="app-version"[^>]*>)[^<]*(<\/span>)/;
+if (footerRe.test(html)) {
+  html = html.replace(footerRe, `$1${APP_VERSION}$2${APP_VERSION}$3`);
+  htmlChanges += 1;
 }
 fs.writeFileSync(htmlPath, html);
 

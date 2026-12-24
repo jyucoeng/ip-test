@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=18058c3eb3";
+} from "./ai-cf.js?v=3096f89926";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=18058c3eb3";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=18058c3eb3";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=18058c3eb3";
-import { runDnsChecks } from "./dns.js?v=18058c3eb3";
+} from "./card-export.js?v=3096f89926";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=3096f89926";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=3096f89926";
+import { runDnsChecks } from "./dns.js?v=3096f89926";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=18058c3eb3";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=18058c3eb3";
+} from "./i18n.js?v=3096f89926";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=3096f89926";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=18058c3eb3";
-import { renderSiteIcon } from "./site-icons.js?v=18058c3eb3";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=18058c3eb3";
+} from "./probe.js?v=3096f89926";
+import { renderSiteIcon } from "./site-icons.js?v=3096f89926";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=3096f89926";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=18058c3eb3";
+} from "./utils.js?v=3096f89926";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=18058c3eb3";
-import { runWebRtcCheck } from "./webrtc.js?v=18058c3eb3";
+} from "./blockcheck.js?v=3096f89926";
+import { runWebRtcCheck } from "./webrtc.js?v=3096f89926";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=18058c3eb3";
+} from "./whoami.js?v=3096f89926";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,7 +96,7 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=18058c3eb3";
+} from "./trace.js?v=3096f89926";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -1511,6 +1511,7 @@ function renderIntelHistoryBar() {
 	const bar = document.getElementById("intel-history-bar");
 	if (!bar) return;
 	const list = loadIntelHistory();
+	const isEn = getLang() === "en";
 	if (!list.length) {
 		bar.hidden = true;
 		bar.innerHTML = "";
@@ -1518,20 +1519,34 @@ function renderIntelHistoryBar() {
 	}
 	bar.hidden = false;
 	bar.innerHTML = `
-		<span>${escapeHtml(t("recentIntelLabel"))}</span>
+		<span class="intel-history-label">${escapeHtml(t("recentIntelLabel"))}</span>
 		${list
 			.map(
 				(item) =>
-					`<button type="button" class="preset-btn mono" data-history-ip="${escapeHtml(item.ip)}">${item.countryCode ? renderCountryFlagSvg(item.countryCode) : ""}${escapeHtml(fmtIpPrivacy(item.ip))} · ${item.riskScore}%</button>`,
+					`<span class="history-chip" data-history-ip="${escapeHtml(item.ip)}"><button type="button" class="preset-btn mono history-chip-main" data-history-open="${escapeHtml(item.ip)}">${item.countryCode ? renderCountryFlagSvg(item.countryCode) : ""}${escapeHtml(fmtIpPrivacy(item.ip))} · ${item.riskScore}%</button><button type="button" class="history-chip-del" data-history-del="${escapeHtml(item.ip)}" aria-label="${isEn ? "Remove from history" : "删除该历史记录"}" title="${isEn ? "Remove from history" : "删除该历史记录"}">×</button></span>`,
 			)
 			.join("")}
 	`;
-	bar.querySelectorAll("[data-history-ip]").forEach((btn) => {
+	bar.querySelectorAll("[data-history-open]").forEach((btn) => {
 		btn.addEventListener("click", () => {
-			const ip = btn.dataset.historyIp;
+			const ip = btn.dataset.historyOpen;
 			const input = document.getElementById("lookup-input");
 			if (input && ip) input.value = ip;
 			if (ip) runDeepIntel(ip);
+		});
+	});
+	bar.querySelectorAll("[data-history-del]").forEach((btn) => {
+		btn.addEventListener("click", (ev) => {
+			ev.stopPropagation();
+			const ip = btn.dataset.historyDel;
+			if (!ip) return;
+			const next = loadIntelHistory().filter((item) => item.ip !== ip);
+			try {
+				localStorage.setItem(INTEL_HISTORY_KEY, JSON.stringify(next));
+			} catch {
+				// 忽略存储限制
+			}
+			renderIntelHistoryBar();
 		});
 	});
 }
@@ -1729,6 +1744,23 @@ function mountIntelLeafletMap(data, isEn) {
 	state.intelLeafletMap = map;
 
 	const cfg = getIntelMapTileConfig();
+	let zoomCtrl = map.zoomControl;
+	if (!zoomCtrl) {
+		zoomCtrl = L.control.zoom().addTo(map);
+	}
+	const resetBtn = L.DomUtil.create("a", "leaflet-control-zoom-reset", zoomCtrl.getContainer());
+	resetBtn.href = "#";
+	resetBtn.title = isEn ? "Reset map view" : "重置地图初始大小";
+	resetBtn.setAttribute("aria-label", resetBtn.title);
+	resetBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
+	L.DomEvent.disableClickPropagation(resetBtn);
+	L.DomEvent.on(resetBtn, "click", (ev) => {
+		L.DomEvent.preventDefault(ev);
+		state.intelMapBoundsMode = "focus";
+		map.closePopup();
+		map.setView([lat, lon], 5, { animate: true });
+	});
+
 	let tileErrors = 0;
 	let fallbackApplied = false;
 	const tileLayer = L.tileLayer(cfg.url, {
@@ -2224,12 +2256,14 @@ function renderIpIntelResult(data, rdap) {
 	const trafficMixHtml = mix && Number.isFinite(Number(mix.human))
 		? `<div class="traffic-mix-row">
 				<span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}<small>${escapeHtml(mix.asn || data.asn || "")} · ${isEn ? "ASN-level" : "ASN 级统计"}</small></span>
-				<div class="traffic-mix-bar"><span class="traffic-mix-human" style="width:${Math.max(0, Math.min(100, Number(mix.human)))}%"></span></div>
-				<span class="traffic-mix-vals"><span class="is-human">human ${Number(mix.human).toFixed(2)}%</span><span class="is-bot">bot ${Number(mix.bot).toFixed(2)}%</span></span>
+				<div class="traffic-mix-figure">
+					<div class="traffic-mix-bar"><span class="traffic-mix-human" style="width:${Math.max(0, Math.min(100, Number(mix.human)))}%"></span></div>
+					<div class="traffic-mix-vals"><span class="is-human">human ${Number(mix.human).toFixed(2)}%</span><span class="is-bot">bot ${Number(mix.bot).toFixed(2)}%</span></div>
+				</div>
 			</div>`
 		: `<div class="traffic-mix-row is-unknown">
 				<span class="traffic-mix-label">${isEn ? "Human / Bot Traffic" : "人机流量比"}</span>
-				<span class="traffic-mix-vals">${isEn ? "Insufficient data" : "统计数据不足"}</span>
+				<div class="traffic-mix-figure"><div class="traffic-mix-vals">${isEn ? "Insufficient data" : "统计数据不足"}</div></div>
 			</div>`;
 
 	// 评分构成说明条

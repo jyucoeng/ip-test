@@ -285,7 +285,6 @@ export const DICT = {
 
 		// IP 评分 (#/ip)
 		secLookupTitle: "IP 纯净度评分与深度情报体检",
-		lookupPill: "多库纯净度 + 外部黑名单",
 		lookupPlaceholder: "输入 IPv4 / IPv6 或域名，支持逗号分隔批量对比（例如 1.1.1.1, 8.8.8.8）",
 		btnLookup: "深度体检",
 		btnFillMyIp: "体检当前出口",
@@ -816,7 +815,6 @@ export const DICT = {
 		btnHomePurityDetail: "Full NQ Report ›",
 
 		secLookupTitle: "IP Purity Score & Multi-DB Intelligence",
-		lookupPill: "IP Purity + 16 Blacklists",
 		lookupPlaceholder: "Enter IPv4 / IPv6 / domain, or comma-separated batch compare (e.g. 1.1.1.1, 8.8.8.8)",
 		btnLookup: "Run Deep Check",
 		btnFillMyIp: "Check My IP",

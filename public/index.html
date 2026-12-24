@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=18058c3eb3" />
-    <script src="/vendor/leaflet/leaflet.js?v=18058c3eb3"></script>
-    <link rel="stylesheet" href="/css/style.css?v=18058c3eb3" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=3096f89926" />
+    <script src="/vendor/leaflet/leaflet.js?v=3096f89926"></script>
+    <link rel="stylesheet" href="/css/style.css?v=3096f89926" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -365,10 +365,9 @@
             </div>
             <div class="header-actions">
               <div class="home-purity-switcher" role="group" aria-label="出口快速切换">
-                <button type="button" class="filter-pill is-active" data-home-intel="overseas" data-i18n="homePurityOver">海外出口</button>
-                <button type="button" class="filter-pill" data-home-intel="domestic" data-i18n="homePurityDom">国内直连</button>
+                <button type="button" class="filter-chip is-active" data-home-intel="overseas" data-i18n="homePurityOver">海外出口</button>
+                <button type="button" class="filter-chip" data-home-intel="domestic" data-i18n="homePurityDom">国内直连</button>
               </div>
-              <span class="card-pill tone-blue" data-i18n="lookupPill">0–100 可信评分</span>
             </div>
           </div>
 
@@ -1686,8 +1685,9 @@ bash traffic_ctrl.sh req</code>
         </div>
       </section>
 
-      <footer class="app-footer">
+      <footer class="app-footer" data-app-version="v1.0.1">
         <div data-i18n="footerLine1">叮当 × IP Test</div>
+        <div class="app-footer-version mono"><span id="app-version">v1.0.1</span></div>
       </footer>
     </main>
 
@@ -1769,6 +1769,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=18058c3eb3"></script>
+    <script type="module" src="/js/main.js?v=3096f89926"></script>
 </body>
 </html>

@@ -264,6 +264,34 @@ async function fetchIpWho(target) {
   return d;
 }
 
+// 从 RDAP 取权威 CIDR（cidr0_cidrs；缺失时用 start/endAddress）
+async function fetchRdapCidr(target) {
+  if (!isIp(target)) return null;
+  const endpoints = [
+    "https://rdap.org/ip/" + encodeURIComponent(target),
+    "https://rdap.arin.net/registry/ip/" + encodeURIComponent(target),
+  ];
+  for (const endpoint of endpoints) {
+    try {
+      const raw = await fetchJson(endpoint, { headers: { accept: "application/rdap+json, application/json" } }, 6000);
+      if (!raw) continue;
+      let cidr = "";
+      if (Array.isArray(raw.cidr0_cidrs) && raw.cidr0_cidrs.length) {
+        const c = raw.cidr0_cidrs[0] || {};
+        const prefix = c.v4prefix || c.v6prefix;
+        if (prefix && c.length != null) cidr = prefix + "/" + c.length;
+      }
+      if (!cidr && raw.startAddress && raw.endAddress) {
+        cidr = raw.startAddress + " - " + raw.endAddress;
+      }
+      if (cidr) return { cidr, name: raw.name || "", handle: raw.handle || "" };
+    } catch (e) {
+      // 继续尝试下一个 RIR
+    }
+  }
+  return null;
+}
+
 async function fetchIpInfo(target) {
   const d = await fetchJson("https://ipinfo.io/" + encodeURIComponent(target) + "/json", {}, 6500);
   if (!d || !d.ip) throw new Error("ipinfo.io 查询失败");
@@ -362,6 +390,80 @@ async function fetchAsnBotClass(asnNumber) {
   }
 }
 
+// 通过 DoH 检查主流邮件/威胁 DNSBL（Cloudflare Worker 不能直发 UDP 53，且 check.torproject.org 常超时）
+const DNSBL_ZONES = [
+  { name: "Spamhaus ZEN", zone: "zen.spamhaus.org", category: "spam", mail: true },
+  { name: "SpamCop", zone: "bl.spamcop.net", category: "spam", mail: true },
+  { name: "SORBS", zone: "dnsbl.sorbs.net", category: "spam", mail: true },
+  { name: "Barracuda", zone: "b.barracudacentral.org", category: "spam", mail: true },
+  { name: "CBL", zone: "cbl.anti-spam.org.cn", category: "spam", mail: true },
+];
+
+function reverseIpv4(ip) {
+  return String(ip || "").split(".").reverse().join(".");
+}
+
+async function fetchDnsbl(ip, version) {
+  if (version !== "IPv4") return null;
+  const rev = reverseIpv4(ip);
+  const resolvers = [
+    (name) => "https://doh.pub/dns-query?name=" + encodeURIComponent(name) + "&type=A",
+    (name) => "https://dns.alidns.com/resolve?name=" + encodeURIComponent(name) + "&type=A",
+  ];
+  const results = [];
+  let okCount = 0;
+  await Promise.allSettled(
+    DNSBL_ZONES.map(async (z) => {
+      const fqdn = rev + "." + z.zone;
+      for (const build of resolvers) {
+        try {
+          const d = await fetchJson(build(fqdn), { headers: { accept: "application/dns-json" } }, 4000);
+          if (!d || typeof d.Status !== "number") continue;
+          const listed = d.Status === 0 && Array.isArray(d.Answer) && d.Answer.length > 0
+            && !d.Answer.some((a) => /need\.to\.know\.only|not\.listed|127\.0\.0\.1|127\.0\.0\.2|127\.0\.0\.3|127\.0\.0\.9/.test(String(a.data || "")));
+          results.push({ ...z, query: fqdn, listed, answers: (d.Answer || []).map((a) => a.data).filter(Boolean), error: "" });
+          okCount += 1;
+          return;
+        } catch (e) {
+          // 换下一个 DoH 解析器
+        }
+      }
+      results.push({ ...z, query: fqdn, listed: false, answers: [], error: "resolver unavailable" });
+    }),
+  );
+  results.sort((x, y) => DNSBL_ZONES.findIndex((z) => z.zone === x.zone) - DNSBL_ZONES.findIndex((z) => z.zone === y.zone));
+  return okCount ? { checks: results, okCount, total: DNSBL_ZONES.length } : null;
+}
+
+// Tor 出口节点列表（github.com/SecOps-Institute/Tor-IP-Addresses，约 2300 条，整点缓存）
+const TOR_LIST_URL = "https://raw.githubusercontent.com/SecOps-Institute/Tor-IP-Addresses/master/tor-exit-nodes.lst";
+const TOR_TTL = 3600000;
+let torCache = { t: 0, set: null };
+
+async function fetchTorExit(ip) {
+  if (!isIp(ip)) return null;
+  try {
+    if (!torCache.set || Date.now() - torCache.t > TOR_TTL) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6500);
+      let text;
+      try {
+        const res = await fetch(TOR_LIST_URL, { signal: controller.signal, headers: { accept: "text/plain" } });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        text = await res.text();
+      } finally {
+        clearTimeout(timer);
+      }
+      const set = new Set(text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean));
+      if (set.size < 100) throw new Error("Tor list too short");
+      torCache = { t: Date.now(), set };
+    }
+    return torCache.set.has(ip);
+  } catch (e) {
+    return null;
+  }
+}
+
 function buildIntel(ip, lang, a, b, risk = {}) {
   const country = a?.country || b?.country || "";
   const countryCode = a?.countryCode || b?.country_code || "";
@@ -416,7 +518,9 @@ function buildIntel(ip, lang, a, b, risk = {}) {
     }
   }
 
-  // 真实风控库参与打分：ProxyCheck 风险分 + Scamalytics 欺诈分，均按实测值扣分
+  // 真实风控库参与打分：ProxyCheck 风险分 + Scamalytics 欺诈分，均按实测值扣分。
+  // 数值型库分不放进 scoreFactors（避免把纯净度扣分混进欺诈值标签），
+  // 原始分统一在下方「权威纯净度横向对比」表展示。
   const pc = risk.proxycheck;
   const sc = risk.scamalytics;
   let pcRisk = null;
@@ -426,16 +530,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
     pcRisk = Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : null;
     const proxyHit = String(pc.proxy || "").toLowerCase() === "yes";
     if (pcRisk !== null && pcRisk > 0) {
-      const delta = -Math.round(pcRisk * 0.5);
-      score += delta;
-      scoreFactors.push({
-        ok: false,
-        textZh: `ProxyCheck 风险 ${pcRisk}%`,
-        textEn: `ProxyCheck risk ${pcRisk}%`,
-        delta,
-      });
-    } else if (pcRisk === 0) {
-      scoreFactors.push({ ok: true, textZh: "ProxyCheck 风险 0%", textEn: "ProxyCheck risk 0%", delta: 0 });
+      score += -Math.round(pcRisk * 0.5);
     }
     if (proxyHit) {
       score -= 20;
@@ -445,16 +540,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   if (sc) {
     scRisk = Math.max(0, Math.min(100, Math.round(sc.score)));
     if (scRisk > 0) {
-      const delta = -Math.round(scRisk * 0.5);
-      score += delta;
-      scoreFactors.push({
-        ok: false,
-        textZh: `Scamalytics 欺诈分 ${scRisk}`,
-        textEn: `Scamalytics fraud score ${scRisk}`,
-        delta,
-      });
-    } else {
-      scoreFactors.push({ ok: true, textZh: "Scamalytics 欺诈分 0", textEn: "Scamalytics fraud score 0", delta: 0 });
+      score += -Math.round(scRisk * 0.5);
     }
   }
   score = Math.max(0, Math.min(100, score));
@@ -486,14 +572,18 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       summaryEn: `fraud score ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · external blacklist hit" : ""}`,
     });
   }
+  const dnsblChecks = risk.dnsbl?.checks || [];
+  const dnsblOk = dnsblChecks.filter((c) => !c.error).length;
+  const mailHitCount = dnsblChecks.filter((c) => c.listed && c.mail).length;
+  const threatHitCount = dnsblChecks.filter((c) => c.listed).length;
   const securityFlags = {
     datacenter: a ? Boolean(a.hosting) : null,
     abuser: sc ? sc.isBlacklistedExternal : null,
     bot: scRisk !== null ? scRisk >= 50 : null,
-    tor: pc ? String(pc.type || "").toLowerCase().includes("tor") : null,
+    tor: risk.torExit === true ? true : risk.torExit === false ? (pc ? String(pc.type || "").toLowerCase().includes("tor") : false) : null,
   };
   const checkedLibraries = libraries.length;
-  const checkedBlacklists = sc || pc ? 1 : 0;
+  const checkedBlacklists = dnsblOk + (sc ? 1 : 0);
 
   const sources = [];
   if (a) {
@@ -615,7 +705,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       rir: risk.ipwho?.connection?.rir || "",
       rirFull: risk.ipwho?.connection?.rir || "",
       netname: asOrganization || org || isp,
-      ipRange: risk.proxycheck?.range || "",
+      ipRange: risk.proxycheck?.range || risk.rdap?.cidr || "",
       isNative: true,
       isBroadcast: false,
     },
@@ -625,8 +715,8 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       libraries,
       securityFlags,
       blacklistSummary: {
-        listedCount: sc?.isBlacklistedExternal ? 1 : sc ? 0 : null,
-        mailCount: null,
+        listedCount: dnsblOk ? threatHitCount + (sc?.isBlacklistedExternal ? 1 : 0) : (sc ? (sc.isBlacklistedExternal ? 1 : 0) : null),
+        mailCount: dnsblOk ? mailHitCount : null,
         total: checkedBlacklists,
         checked: checkedBlacklists,
       },
@@ -638,7 +728,9 @@ function buildIntel(ip, lang, a, b, risk = {}) {
           "Egress type: " + ipTypeLabelEn + (a?.proxy || String(pc?.proxy || "").toLowerCase() === "yes" ? " (also flagged as proxy / VPN)" : ""),
       },
     },
-    dnsbl: { applicable: false, checks: [], listedCount: 0, mailCount: 0, total: 0 },
+    dnsbl: risk.dnsbl
+      ? { applicable: true, checks: dnsblChecks, listedCount: threatHitCount, mailCount: mailHitCount, total: DNSBL_ZONES.length }
+      : { applicable: false, checks: [], listedCount: 0, mailCount: 0, total: 0 },
     dataCoverage: {
       geoSources: sources.length,
       riskLibraries: checkedLibraries,
@@ -691,12 +783,15 @@ export async function intel(target, lang = "zh") {
   const hit = intelCache.get(cacheKey);
   if (hit && Date.now() - hit.t < INTEL_TTL) return hit.data;
 
-  const [aRes, bRes, infoRes, pcRes, scRes] = await Promise.allSettled([
+  const [aRes, bRes, infoRes, pcRes, scRes, rdapRes, dnsblRes, torRes] = await Promise.allSettled([
     directA ? Promise.resolve(directA) : fetchIpApi(query, lang),
     fetchIpWho(query),
     fetchIpInfo(query),
     fetchProxyCheck(query),
     fetchScamalytics(query),
+    fetchRdapCidr(query),
+    fetchDnsbl(query, isIp(query) && query.includes(":") ? "IPv6" : "IPv4"),
+    fetchTorExit(query),
   ]);
   const settled = (r) => (r.status === "fulfilled" ? r.value : null);
   const a = settled(aRes);
@@ -716,6 +811,9 @@ export async function intel(target, lang = "zh") {
     proxycheck: settled(pcRes),
     scamalytics: settled(scRes),
     ipwho: b,
+    rdap: settled(rdapRes),
+    dnsbl: settled(dnsblRes),
+    torExit: settled(torRes),
     botClass: null,
   };
   if (asnNumber) {
