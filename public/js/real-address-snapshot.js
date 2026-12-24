@@ -3,9 +3,9 @@
  * 纯 Canvas 绘制，无第三方 DOM 截图库，结果与站点浅色主题一致。
  */
 
-import { getLang, t } from "./i18n.js?v=6c66ddc5aa";
-import { maskIpForCard } from "./card-export.js?v=6c66ddc5aa";
-import { APP_VERSION } from "./version.js?v=6c66ddc5aa";
+import { getLang, t } from "./i18n.js?v=1235028d12";
+import { maskIpForCard } from "./card-export.js?v=1235028d12";
+import { APP_VERSION } from "./version.js?v=1235028d12";
 
 function palette() {
 	return {
@@ -98,7 +98,7 @@ function drawHeader(ctx, x, y, w, pal, isEn, data) {
 	});
 }
 
-function drawMeta(ctx, x, y, w, pal, isEn, data) {
+function drawMeta(ctx, x, y, w, pal, isEn, data, maskIp = true) {
 	const items = [
 		isEn ? "Target" : "目标",
 		isEn ? "Coords" : "坐标",
@@ -189,7 +189,7 @@ export function renderRealAddressSnapshot({ data, history = [], maskIp = true } 
 	// 主卡：头部 + 元信息 + 两栏结果
 	drawCardShell(ctx, pad, pad, innerW, mainH, pal.olive, pal);
 	drawHeader(ctx, pad, pad, innerW, pal, isEn, data);
-	drawMeta(ctx, pad, pad + 92, innerW, pal, isEn, data);
+	drawMeta(ctx, pad, pad + 92, innerW, pal, isEn, data, maskIp);
 
 	const panelY = pad + 180;
 	const panelH = 326;
