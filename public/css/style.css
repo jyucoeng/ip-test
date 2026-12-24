@@ -8620,14 +8620,14 @@ kbd {
 	padding: 10px 12px;
 	border-radius: 10px;
 	border: 1px solid var(--warn-line);
-	background: var(--warn-bg);
+	background: #fff7ec;
 	color: var(--warn-ink);
 	font-size: 12.5px;
 }
 
 .ra-error {
 	border-color: var(--danger-line);
-	background: var(--danger-bg);
+	background: #fff2f0;
 	color: var(--danger-ink);
 }
 
@@ -8707,7 +8707,7 @@ kbd {
 
 .ra-copy:hover,
 .ra-history-del:hover {
-	background: var(--hover-bg);
+	background: var(--menu-hover-bg);
 	color: var(--text);
 }
 

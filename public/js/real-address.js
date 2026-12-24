@@ -1,7 +1,7 @@
 // VIEW 14：真实地址生成器（融合 ipdz.xx66.nyc.mn / ip-geoaddress-generator）
 // 后端 /api/real-address 统一聚合 randomuser.me + GeoIP/ipapi.co + Nominatim + mail.tm
 
-import { escapeHtml } from "./utils.js?v=de8218e1ba";
+import { escapeHtml } from "./utils.js?v=527a2f35b1";
 
 const REAL_ADDRESS_STORAGE_KEY = "ip-test-real-address-history";
 const RA_FIELDS = [
