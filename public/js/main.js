@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=16c5a5b566";
+} from "./ai-cf.js?v=d7ba7d2e0b";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=16c5a5b566";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=16c5a5b566";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=16c5a5b566";
-import { runDnsChecks } from "./dns.js?v=16c5a5b566";
+} from "./card-export.js?v=d7ba7d2e0b";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=d7ba7d2e0b";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=d7ba7d2e0b";
+import { runDnsChecks } from "./dns.js?v=d7ba7d2e0b";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=16c5a5b566";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=16c5a5b566";
+} from "./i18n.js?v=d7ba7d2e0b";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=d7ba7d2e0b";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=16c5a5b566";
-import { renderSiteIcon } from "./site-icons.js?v=16c5a5b566";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=16c5a5b566";
+} from "./probe.js?v=d7ba7d2e0b";
+import { renderSiteIcon } from "./site-icons.js?v=d7ba7d2e0b";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=d7ba7d2e0b";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=16c5a5b566";
+} from "./utils.js?v=d7ba7d2e0b";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=16c5a5b566";
-import { runWebRtcCheck } from "./webrtc.js?v=16c5a5b566";
+} from "./blockcheck.js?v=d7ba7d2e0b";
+import { runWebRtcCheck } from "./webrtc.js?v=d7ba7d2e0b";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=16c5a5b566";
+} from "./whoami.js?v=d7ba7d2e0b";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,14 +96,15 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=16c5a5b566";
+} from "./trace.js?v=d7ba7d2e0b";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=16c5a5b566";
+} from "./real-address.js?v=d7ba7d2e0b";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=d7ba7d2e0b";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -5218,18 +5219,21 @@ function getCardMaskEnabled() {
 
 function cardModalKind() {
 	const context = state.cardModalContext;
+	if (context?.addressSnapshot) return "address";
 	if (context?.blockCaptureData) return "block";
 	if (context?.mtrCapture) return "mtr";
 	return "quality";
 }
 
 function cardModalReadyTitle(kind = cardModalKind()) {
+	if (kind === "address") return t("raSnapshotReadyTitle");
 	if (kind === "block") return t("blockCaptureReadyTitle");
 	if (kind === "mtr") return t("blockMtrImageReadyTitle");
 	return t("modalCardReadyTitle");
 }
 
 function cardModalCopiedTitle(kind = cardModalKind()) {
+	if (kind === "address") return t("raSnapshotCopiedTitle");
 	if (kind === "block") return t("blockCaptureCopiedTitle");
 	if (kind === "mtr") return t("blockMtrImageCopiedTitle");
 	return t("modalCardCopiedTitle");
@@ -5244,6 +5248,13 @@ function cardModalCopiedToast(kind = cardModalKind()) {
 function buildCurrentCardDataUrl() {
 	const context = state.cardModalContext;
 	const maskIp = getCardMaskEnabled();
+	if (context?.addressSnapshot) {
+		return renderRealAddressSnapshot({
+			data: context.addressSnapshot.data || state.realAddressData,
+			history: context.addressSnapshot.history || state.realAddressHistory,
+			maskIp: maskIp,
+		});
+	}
 	if (context?.blockCaptureData) {
 		return renderBlockCaptureDataUrl({ data: context.blockCaptureData, maskIp });
 	}
@@ -5334,15 +5345,19 @@ function downloadCurrentCard() {
 	const kind = cardModalKind();
 	const context = state.cardModalContext || {};
 	const rawTarget =
-		kind === "block"
-			? context.blockCaptureData?.target || context.blockCaptureData?.resolved || "ip"
+		kind === "address"
+			? context.addressSnapshot?.data?.target || "address"
+			: kind === "block"
+				? context.blockCaptureData?.target || context.blockCaptureData?.resolved || "ip"
 			: kind === "mtr"
 				? context.mtrCapture?.target || "ip"
 				: "";
 	const safeTarget = String(rawTarget).replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 40);
 	const prefix =
-		kind === "block"
-			? `ip-blockcheck-${safeTarget || "result"}`
+		kind === "address"
+			? `real-address-${safeTarget || "page"}`
+			: kind === "block"
+				? `ip-blockcheck-${safeTarget || "result"}`
 			: kind === "mtr"
 				? `mtr-${safeTarget || "node"}`
 				: "ip-quality-card";
@@ -6049,9 +6064,25 @@ function bindStaticClickHandlers() {
 		e.preventDefault();
 		runRealAddressGenerate();
 	});
-	document.getElementById("ra-country")?.addEventListener("change", syncGeoLocationSelects);
-	document.getElementById("ra-state")?.addEventListener("change", syncGeoLocationSelects);
+	document.getElementById("ra-country")?.addEventListener("change", () => {
+		document.getElementById("ra-state-search").value = "";
+		document.getElementById("ra-city-search").value = "";
+		syncGeoLocationSelects();
+	});
+	document.getElementById("ra-state")?.addEventListener("change", () => {
+		document.getElementById("ra-city-search").value = "";
+		syncGeoLocationSelects();
+	});
 	document.getElementById("ra-city")?.addEventListener("change", syncGeoLocationSelects);
+	for (const level of ["country", "state", "city"]) {
+		const input = document.getElementById(`ra-${level}-search`);
+		input?.addEventListener("input", () => updateGeoSearchFilter(level));
+		input?.addEventListener("focus", () => updateGeoSearchFilter(level));
+		input?.addEventListener("blur", () => setTimeout(() => {
+			input.value = "";
+			updateGeoSearchFilter(level);
+		}, 160));
+	}
 	document.getElementById("ra-location-form")?.addEventListener("submit", (e) => {
 		e.preventDefault();
 		runRealAddressGenerate();
@@ -6062,6 +6093,11 @@ function bindStaticClickHandlers() {
 			const val = copyBtn.dataset.raCopy;
 			if (val) copyToClipboard(val, copyBtn.dataset.raLabel || "Value");
 		}
+	});
+	document.getElementById("btn-ra-snapshot")?.addEventListener("click", () => {
+		openCardModalAndGenerate({
+			addressSnapshot: { data: state.realAddressData, history: state.realAddressHistory },
+		});
 	});
 	document.getElementById("btn-ra-copy")?.addEventListener("click", () => {
 		if (!state.realAddressData) return;
@@ -6917,6 +6953,35 @@ async function loadGeoLocations() {
 	}
 }
 
+function fillGeoSelect(sel, placeholder, items, keepValue) {
+	if (!sel) return;
+	const opts = items.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+	sel.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>` + opts;
+	if (keepValue && items.includes(keepValue)) sel.value = keepValue;
+}
+
+function updateGeoSearchFilter(level) {
+	const map = { country: "ra-country", state: "ra-state", city: "ra-city" };
+	const sel = document.getElementById(map[level]);
+	const search = document.getElementById(`${map[level]}-search`);
+	const data = state.geoLocations;
+	if (!sel || !search || !data) return;
+	const cc = document.getElementById("ra-country")?.value || "";
+	const st = document.getElementById("ra-state")?.value || "";
+	let items = [];
+	if (level === "country") {
+		items = Object.values(data).map((v) => v.n);
+	} else if (level === "state") {
+		items = data[cc]?.s || [];
+	} else {
+		items = (st && data[cc]?.sc?.[st]) || [];
+	}
+	const q = (search.value || "").trim().toLowerCase();
+	const filtered = q ? items.filter((v) => v.toLowerCase().includes(q)) : items;
+	const key = { country: "raSelectCountry", state: "raSelectState", city: "raSelectCity" }[level];
+	fillGeoSelect(sel, t(key), filtered, sel.value);
+}
+
 function syncGeoLocationSelects() {
 	const data = state.geoLocations;
 	const cSel = document.getElementById("ra-country");
@@ -6931,14 +6996,22 @@ function syncGeoLocationSelects() {
 	const cities = st ? (cityMap[st] || []) : [];
 	const prevState = sSel.value;
 	const prevCity = citySel.value;
-	sSel.innerHTML = `<option value="">${escapeHtml(t("raSelectState"))}</option>` + states
-		.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-	citySel.innerHTML = `<option value="">${escapeHtml(t("raSelectCity"))}</option>` + cities
-		.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+	fillGeoSelect(sSel, t("raSelectState"), states, prevState);
+	fillGeoSelect(citySel, t("raSelectCity"), cities, prevCity);
+	for (const [level, selId] of [["country", "ra-country"], ["state", "ra-state"], ["city", "ra-city"]]) {
+		const s = document.getElementById(selId);
+		const input = document.getElementById(`${selId}-search`);
+		if (input) input.disabled = s?.disabled;
+		updateGeoSearchFilter(level);
+	}
 	sSel.disabled = !cc || states.length === 0;
 	citySel.disabled = !cc || cities.length === 0;
 	if (states.includes(prevState)) sSel.value = prevState;
 	if (cities.includes(prevCity)) citySel.value = prevCity;
+	for (const id of ["ra-country-search", "ra-state-search", "ra-city-search"]) {
+		const input = document.getElementById(id);
+		if (input) input.disabled = document.getElementById(id.replace("-search", ""))?.disabled;
+	}
 	if (okBtn) okBtn.disabled = !cc || !citySel.value;
 }
 

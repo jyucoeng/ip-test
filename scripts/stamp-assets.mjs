@@ -8,6 +8,7 @@
  *   - public/js/*.js 里的相对 import（./xxx.js -> ./xxx.js?v=<hash>）
  *   - public/index.html 里的 style.css / main.js / leaflet 引用
  *   - public/index.html 底部 <footer> 的人工语义版本号（APP_VERSION）
+ *   - public/js/version.js 的 APP_VERSION 常量（供 JS 脚本引用，如截图水印）
  * index.html 是 max-age=0，每次都会取新的版本号。
  *
  * 发布时改 APP_VERSION（如 v1.0.1）再运行本脚本或重新部署即可。
@@ -86,3 +87,6 @@ if (footerRe.test(html)) {
 fs.writeFileSync(htmlPath, html);
 
 console.log(`stamped ${path.relative(root, pub)} with v=${version}: ${importChanges} import(s), ${htmlChanges} HTML ref(s)`);
+
+const versionModule = path.join(jsDir, "version.js");
+fs.writeFileSync(versionModule, `// 由 scripts/stamp-assets.mjs 自动生成，请勿手改\nexport const APP_VERSION = ${JSON.stringify(APP_VERSION)};\n`);
