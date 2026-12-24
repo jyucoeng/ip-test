@@ -131,26 +131,30 @@ export const jsonpRequest = ({ urlForCallback, timeout = 5000, signal }) =>
 		const script = document.createElement("script");
 		let finished = false;
 
-		const cleanup = () => {
+		const cleanup = ({ removeCallback = true } = {}) => {
 			if (finished) return;
 			finished = true;
 			clearTimeout(timer);
 			if (signal) signal.removeEventListener("abort", onAbort);
-			try {
-				delete window[cbName];
-			} catch {
-				window[cbName] = undefined;
+			// 超时/中止时若脚本仍在路上，先保留全局回调名到脚本执行或报错后再删，
+			// 避免迟到的 JSONP 响应调用已删除的回调导致 Uncaught ReferenceError。
+			if (removeCallback) {
+				try {
+					delete window[cbName];
+				} catch {
+					window[cbName] = undefined;
+				}
 			}
 			if (script.parentNode) script.parentNode.removeChild(script);
 		};
 
 		const onAbort = () => {
-			cleanup();
+			cleanup({ removeCallback: script.parentNode === null });
 			reject(new Error("JSONP aborted"));
 		};
 
 		const timer = setTimeout(() => {
-			cleanup();
+			cleanup({ removeCallback: script.parentNode === null });
 			reject(new Error("JSONP timeout"));
 		}, timeout);
 
@@ -163,14 +167,23 @@ export const jsonpRequest = ({ urlForCallback, timeout = 5000, signal }) =>
 		}
 
 		window[cbName] = (data) => {
+			const stillPending = !finished;
 			cleanup();
-			resolve(data);
+			if (stillPending) resolve(data);
+			// 若已超时/中止而脚本迟到到达，回调静默吞掉响应，不再抛 ReferenceError
 		};
 
+		const dropCallback = () => {
+			if (finished) {
+				try { delete window[cbName]; } catch { window[cbName] = undefined; }
+			}
+		};
 		script.onerror = () => {
 			cleanup();
+			dropCallback();
 			reject(new Error("JSONP load failed"));
 		};
+		script.onload = dropCallback;
 		script.async = true;
 		script.referrerPolicy = "no-referrer";
 		script.src = urlForCallback(cbName);

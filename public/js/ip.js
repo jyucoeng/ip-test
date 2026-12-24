@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=63a7bf3ad6";
+import { inferCountryCode } from "./i18n.js?v=16c5a5b566";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=63a7bf3ad6";
+} from "./utils.js?v=16c5a5b566";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -87,39 +87,6 @@ export const IP_SOURCES = [
 				ip,
 				location: loc,
 				countryCode: inferCountryCode("", loc),
-				rtt: Math.round(performance.now() - start),
-			};
-		},
-	},
-	{
-		id: "edgeone",
-		group: "domestic",
-		name: "腾讯云 EdgeOne",
-		tag: "国内边缘",
-		tagEn: "CN Edge",
-		isDomestic: true,
-		fetch: async ({ signal }) => {
-			const start = performance.now();
-			const res = await fetchWithTimeout(
-				"https://functions-geolocation.edgeone.run/geo",
-				{ signal, referrerPolicy: "no-referrer", credentials: "omit" },
-				4500,
-			);
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const json = await res.json();
-			const eo = json?.eo || {};
-			const geo = eo.geo || {};
-			const ip = eo.clientIp || "-";
-			const parts = [geo.countryName, geo.regionName, geo.cityName, geo.cisp].filter(
-				(v) => v && v !== "Unknown",
-			);
-			const asn = geo.asn ? `AS${geo.asn}` : "";
-			const loc = parts.join(" ") || "-";
-			return {
-				ip,
-				location: loc,
-				countryCode: inferCountryCode(geo.countryCodeAlpha2, loc),
-				extra: asn,
 				rtt: Math.round(performance.now() - start),
 			};
 		},
@@ -390,7 +357,7 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate)
 
 	const computeSummary = () => {
 		const domesticItem =
-			resultsMap.get("ipip") || resultsMap.get("tencent") || resultsMap.get("edgeone") || null;
+			resultsMap.get("ipip") || resultsMap.get("tencent") || null;
 		const overseasV4Item =
 			resultsMap.get("ipsb-v4") || resultsMap.get("ident-v4") || resultsMap.get("ipinfo") || null;
 		const overseasV6Item = resultsMap.get("ipsb-v6") || resultsMap.get("ident-v6") || null;
