@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=78d0fcc219";
+} from "./ai-cf.js?v=63a7bf3ad6";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=78d0fcc219";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=78d0fcc219";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=78d0fcc219";
-import { runDnsChecks } from "./dns.js?v=78d0fcc219";
+} from "./card-export.js?v=63a7bf3ad6";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=63a7bf3ad6";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=63a7bf3ad6";
+import { runDnsChecks } from "./dns.js?v=63a7bf3ad6";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=78d0fcc219";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=78d0fcc219";
+} from "./i18n.js?v=63a7bf3ad6";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=63a7bf3ad6";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=78d0fcc219";
-import { renderSiteIcon } from "./site-icons.js?v=78d0fcc219";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=78d0fcc219";
+} from "./probe.js?v=63a7bf3ad6";
+import { renderSiteIcon } from "./site-icons.js?v=63a7bf3ad6";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=63a7bf3ad6";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=78d0fcc219";
+} from "./utils.js?v=63a7bf3ad6";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=78d0fcc219";
-import { runWebRtcCheck } from "./webrtc.js?v=78d0fcc219";
+} from "./blockcheck.js?v=63a7bf3ad6";
+import { runWebRtcCheck } from "./webrtc.js?v=63a7bf3ad6";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=78d0fcc219";
+} from "./whoami.js?v=63a7bf3ad6";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,14 +96,14 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=78d0fcc219";
+} from "./trace.js?v=63a7bf3ad6";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=78d0fcc219";
+} from "./real-address.js?v=63a7bf3ad6";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -631,7 +631,8 @@ function onEnterRoute(route, param) {
 
 	if (route === "/address") {
 		state.realAddressHistory = loadRealAddressHistory();
-		renderRealAddressPanels();
+		renderRealAddressResultPanel();
+		renderRealAddressHistoryPanel();
 		if (!state.realAddressLoading) runRealAddressGenerate();
 		return;
 	}
@@ -2220,10 +2221,10 @@ function triggerHomePurityAutoFetch() {
 					state.homeIntelCache.set(ip, json);
 					if (ip === state.summary.overseasV4 && json.location) {
 						state.summary.overseasV4Geo = json.location;
-						renderIpSummary();
+						renderSummaryCards();
 					} else if (ip === state.summary.domesticIp && json.location) {
 						state.summary.domesticGeo = json.location;
-						renderIpSummary();
+						renderSummaryCards();
 					}
 					if (state.currentRoute === "/whoami" && state.whoamiStarted) {
 						refreshWhoamiSnapshot();
@@ -6917,8 +6918,10 @@ function syncGeoLocationSelects() {
 	const okBtn = document.getElementById("btn-ra-location-confirm");
 	if (!data || !cSel || !sSel || !citySel) return;
 	const cc = cSel.value;
+	const st = sSel.value;
 	const states = data[cc]?.s || [];
-	const cities = data[cc]?.c || [];
+	const cityMap = data[cc]?.sc || {};
+	const cities = st ? (cityMap[st] || []) : [];
 	const prevState = sSel.value;
 	const prevCity = citySel.value;
 	sSel.innerHTML = `<option value="">${escapeHtml(t("raSelectState"))}</option>` + states
@@ -6974,6 +6977,7 @@ async function runRealAddressGenerate() {
 			const city = document.getElementById("ra-city")?.value || "";
 			const countryName = state.geoLocations?.[cc]?.n || cc;
 			qs.set("target", [city, st, countryName].filter(Boolean).join("|"));
+			if (cc) qs.set("nat", cc);
 		} else if (input) {
 			qs.set("target", input);
 		}

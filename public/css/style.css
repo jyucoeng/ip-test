@@ -8788,3 +8788,64 @@ kbd {
 .ra-history-name { color: var(--text-soft); }
 .ra-history-addr { flex: 1; min-width: 180px; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ra-history-time { color: var(--text-faint); font-size: 11.5px; }
+
+@media (max-width: 640px) {
+	.ra-controls {
+		gap: 10px;
+		margin: 12px 0 14px;
+	}
+
+	.ra-form,
+	.ra-location-form {
+		flex: 1 1 100%;
+		width: 100%;
+	}
+
+	.ra-form .text-input {
+		width: 100%;
+		flex: 1 1 auto;
+		padding: 9px 11px;
+		font-size: 14px;
+	}
+
+	.ra-location-form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+
+	.ra-location-form .ra-select:nth-child(1) { grid-column: 1 / -1; }
+
+	.ra-select {
+		width: 100%;
+		min-width: 0;
+		flex: none;
+		padding: 9px 10px;
+		font-size: 14px;
+	}
+
+	#btn-ra-location-confirm {
+		grid-column: 1 / -1;
+		justify-content: center;
+		min-height: 40px;
+	}
+
+	#btn-ra-generate {
+		flex-shrink: 0;
+		min-height: 40px;
+	}
+
+	.ra-meta { gap: 6px; }
+	.ra-meta-pill { font-size: 11.5px; padding: 4px 8px; }
+
+	.ra-panel-title { padding: 10px 12px; }
+	.ra-row { padding: 8px 12px; }
+	.ra-label { flex-basis: 62px; font-size: 12px; }
+	.ra-value { font-size: 13px; }
+
+	.ra-history-addr {
+		min-width: 0;
+		flex-basis: 100%;
+		white-space: normal;
+	}
+}

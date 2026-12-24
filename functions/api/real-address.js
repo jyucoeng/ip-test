@@ -13,6 +13,25 @@ const MAX_CACHE = 200;
 
 const NOMINATIM_UA = "dingdang-ip-test/1.0 (real-address generator)";
 const FALLBACK_NAME = { first: "Alex", last: "Reed" };
+// 常用国家国际电话区号（randomuser.me 的 phone 字段不带国家码）
+const DIAL_CODES = {
+  US: "1", CA: "1", GB: "44", CN: "86", JP: "81", DE: "49", FR: "33", AU: "61",
+  SG: "65", KR: "82", HK: "852", TW: "886", NL: "31", RU: "7", IN: "91",
+  BR: "55", ID: "62", MY: "60", TH: "66", VN: "84", IT: "39", ES: "34",
+  CH: "41", SE: "46", PL: "48", TR: "90", UA: "380", MX: "52", AR: "54",
+  ZA: "27", AE: "971", SA: "966", IL: "972", NZ: "64", IE: "353", AT: "43",
+  BE: "32", DK: "45", NO: "47", FI: "358", PT: "351", CZ: "420", RO: "40",
+  GR: "30", PH: "63", PK: "92", BD: "880", EG: "20", NG: "234", KE: "254",
+  CO: "57", CL: "56", PE: "51",
+};
+
+function normalizePhone(raw, nat) {
+  const phone = String(raw || "").trim();
+  if (!phone) return "";
+  const code = DIAL_CODES[String(nat || "US").toUpperCase()];
+  if (!code || phone.startsWith("+")) return phone;
+  return `+${code} ${phone}`;
+}
 
 function cacheGet(key) {
   const hit = CACHE.get(key);
@@ -48,7 +67,7 @@ async function fetchRandomUser(nat = "US") {
     firstName: u.name.first || "",
     lastName: u.name.last || "",
     title: u.name.title || "",
-    phone: u.phone || "",
+    phone: normalizePhone(u.phone, country),
     ssn: u.id?.value || "",
     ssnName: u.id?.name || "SSN",
     nat: country,
@@ -190,7 +209,10 @@ export async function onRequestGet({ request }) {
   const url = new URL(request.url);
   const mode = url.searchParams.get("mode") === "address" ? "address" : "ip";
   const input = (url.searchParams.get("target") || "").trim();
-  const nat = (url.searchParams.get("nat") || "US").toUpperCase();
+  const natParam = (url.searchParams.get("nat") || "").toUpperCase();
+  const nat = /^[A-Z]{2}$/.test(natParam)
+    ? natParam
+    : (input.includes("|") ? (input.split("|").pop() || "").trim().slice(0, 2).toUpperCase() : "US");
   const lang = url.searchParams.get("lang") || "zh";
   const cacheKey = `${mode}|${input}|${nat}`;
 
