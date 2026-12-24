@@ -3,9 +3,9 @@
  * 纯 Canvas 绘制，无第三方 DOM 截图库，结果与站点浅色主题一致。
  */
 
-import { getLang, t } from "./i18n.js?v=d7ba7d2e0b";
-import { maskIpForCard } from "./card-export.js?v=d7ba7d2e0b";
-import { APP_VERSION } from "./version.js?v=d7ba7d2e0b";
+import { getLang, t } from "./i18n.js?v=6c66ddc5aa";
+import { maskIpForCard } from "./card-export.js?v=6c66ddc5aa";
+import { APP_VERSION } from "./version.js?v=6c66ddc5aa";
 
 function palette() {
 	return {
@@ -216,7 +216,6 @@ export function renderRealAddressSnapshot({ data, history = [], maskIp = true } 
 
 	// 历史记录卡
 	const histY = pad + mainH + 14;
-	const histH = histRows ? 96 + histRows * 38 + 16 : 64;
 	drawCardShell(ctx, pad, histY, innerW, histH, pal.terra, pal);
 	ctx.fillStyle = pal.blue;
 	ctx.beginPath();
