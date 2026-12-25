@@ -1,11 +1,11 @@
 /**
  * 全球主流网站连通性与 10 点延迟波动检测（首页 3 站快览 + 20 站 4 大分区 + 自定义站点 + 持续采样）
  * - 首页快览 (6 站)：字节 / 淘宝 / 微信 / GitHub / Cloudflare / YouTube
- * - 分区全量测速 (33 站)：中国大陆 (10) / 日本 (5) / 美国 (10) / 全球与开发 (8)
+ * - 分区全量测速 (32 站)：中国大陆 (9) / 日本 (5) / 美国 (10) / 全球与开发 (8)
  * - 支持最多 8 个自定义域名（localStorage 持久化）与每站最多 10 点历史波动点阵
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=68a7acf08b";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=681bb4dfcd";
 
 const CUSTOM_SITES_KEY = "ip-test-custom-sites";
 const MAX_CUSTOM_SITES = 8;
@@ -34,7 +34,6 @@ export const BUILTIN_PROBE_GROUPS = [
 			{ id: "cn-jd", icon: "jd", name: "京东", nameEn: "JD.com", domain: "www.jd.com", path: "/favicon.ico" },
 			{ id: "cn-xhs", icon: "xiaohongshu", name: "小红书", nameEn: "Xiaohongshu", domain: "www.xiaohongshu.com", path: "/favicon.ico" },
 			{ id: "cn-weibo", icon: "weibo", name: "微博", nameEn: "Weibo", domain: "weibo.com", path: "/favicon.ico" },
-			{ id: "cn-qq", icon: "qq", name: "腾讯网", nameEn: "QQ.com", domain: "www.qq.com", path: "/favicon.ico" },
 			{ id: "cn-xiaomi", icon: "xiaomi", name: "小米", nameEn: "Xiaomi", domain: "www.mi.com", path: "/favicon.ico" },
 		],
 	},
@@ -182,7 +181,7 @@ async function singlePing(item, timeout = 2800) {
 	await fetchWithTimeout(
 		url,
 		{
-			method: "HEAD",
+			method: "GET",
 			mode: "no-cors",
 			cache: "no-store",
 			referrerPolicy: "no-referrer",

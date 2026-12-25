@@ -483,42 +483,6 @@ async function fetchNetCoffee(target) {
   };
 }
 
-// IPPure 风控系数：GET /api/info/ip-risk/{ip}，同样走 x-k / x-t HMAC 握手
-async function fetchIppureRisk(target) {
-  const url = "https://api.123169.xyz/api/info/ip-risk/" + encodeURIComponent(target);
-  const headers = {
-    "user-agent": "Mozilla/5.0 (compatible; dingdang-ip-test/1.0)",
-    origin: "https://ippure.com",
-    referer: "https://ippure.com/",
-    accept: "application/json",
-  };
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6500);
-  try {
-    const init = await fetch(url, { signal: controller.signal, headers });
-    const key = init.headers.get("x-k");
-    const ts = init.headers.get("x-t");
-    let res = init;
-    if (key && ts) {
-      const enc = new TextEncoder();
-      const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-      const msg = ["GET", url, "", ts].join("-");
-      const sigBuf = await crypto.subtle.sign("HMAC", k, enc.encode(msg));
-      const sig = Array.from(new Uint8Array(sigBuf), (v) => v.toString(16).padStart(2, "0")).join("");
-      res = await fetch(url, {
-        signal: controller.signal,
-        headers: { ...headers, "x-k": key, "x-t": ts + "-" + sig },
-      });
-    }
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const d = await res.json();
-    if (!d || d.ok !== true || !d.data || typeof d.data.risk_score !== "number") return null;
-    return Math.max(0, Math.min(100, Math.round(d.data.risk_score)));
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 function buildIntel(ip, lang, a, b, risk = {}) {
   const country = a?.country || b?.country || "";
   const countryCode = a?.countryCode || b?.country_code || "";
@@ -599,16 +563,8 @@ function buildIntel(ip, lang, a, b, risk = {}) {
     }
   }
   score = Math.max(0, Math.min(100, score));
-  const localRisk = 100 - score;
-
-  // 综合风险系数：本地透明扣分模型 + IPPure 服务端风控系数各占一半
-  // IPPure 不可用时自动退回本地分；Tor 出口强制 90 分底线。
-  const blendParts = [{ v: localRisk, w: 0.5 }];
-  if (typeof risk.ippureRisk === "number") blendParts.push({ v: risk.ippureRisk, w: 0.5 });
-  const blendWeight = blendParts.reduce((acc, p) => acc + p.w, 0);
-  let riskScore = Math.round(blendParts.reduce((acc, p) => acc + p.v * p.w, 0) / blendWeight);
+  let riskScore = 100 - score;
   if (risk.torExit === true) riskScore = Math.max(riskScore, 90);
-  riskScore = Math.max(0, Math.min(100, riskScore));
   score = 100 - riskScore;
 
   // 评测风控库矩阵：只列真正返回的库，未接入/失败不伪装成安全
@@ -635,18 +591,6 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       ipType: sc.risk || "-",
       summaryZh: `欺诈分 ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · 外部黑名单命中" : ""}`,
       summaryEn: `fraud score ${scRisk} · ${sc.risk || "unknown"}${sc.isBlacklistedExternal ? " · external blacklist hit" : ""}`,
-    });
-  }
-  if (typeof risk.ippureRisk === "number") {
-    libraries.push({
-      name: "IPPure",
-      nameEn: "IPPure",
-      ok: true,
-      riskScore: risk.ippureRisk,
-      riskLevel: riskMeta(risk.ippureRisk),
-      ipType: "-",
-      summaryZh: `IPPure 系数 ${risk.ippureRisk}%`,
-      summaryEn: `IPPure risk ${risk.ippureRisk}%`,
     });
   }
   const nc = risk.netcoffee;
@@ -884,7 +828,6 @@ export async function intel(target, lang = "zh") {
     fetchDnsbl(query, isIp(query) && query.includes(":") ? "IPv6" : "IPv4"),
     fetchTorExit(query),
     fetchNetCoffee(query),
-    fetchIppureRisk(query),
   ]);
   const settled = (r) => (r.status === "fulfilled" ? r.value : null);
   const a = settled(aRes);
@@ -908,7 +851,6 @@ export async function intel(target, lang = "zh") {
     dnsbl: settled(dnsblRes),
     torExit: settled(torRes),
     netcoffee: settled(ncRes),
-    ippureRisk: settled(ippureRes),
     botClass: null,
   };
   if (asnNumber) {
