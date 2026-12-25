@@ -2,8 +2,8 @@
  * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 8 级调度对比 + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=8c955501fa";
-import { fetchWithTimeout, median } from "./utils.js?v=8c955501fa";
+import { parseTraceText } from "./split-matrix.js?v=35f5453461";
+import { fetchWithTimeout, median } from "./utils.js?v=35f5453461";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
@@ -1412,7 +1412,7 @@ export const CF_TIER_TARGETS = [
 	{ id: "workers", icon: "cloudflare", name: "Cloudflare Workers", tier: "Workers", domain: "workers.cloudflare.com" },
 	{ id: "openai", icon: "openai", name: "OpenAI / ChatGPT", tier: "Enterprise", domain: "openai.com" },
 	{ id: "discord", icon: "discord", name: "Discord", tier: "Enterprise", domain: "gateway.discord.gg" },
-	{ id: "oneoneone", icon: "cloudflare", name: "1.1.1.1 DNS", tier: "WARP / DNS", domain: "1.1.1.1" },
+	{ id: "cf-cn", icon: "cloudflare", name: "Cloudflare 中国", tier: "CF CN / DNS", domain: "www.cloudflare-cn.com" },
 	{ id: "speed", icon: "cloudflare", name: "CF Speedtest", tier: "Speed", domain: "speed.cloudflare.com" },
 	{ id: "cdnjs", icon: "cloudflare", name: "Cloudflare cdnjs", tier: "Static CDN", domain: "cdnjs.cloudflare.com" },
 ];
