@@ -2,7 +2,7 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=c11a58ac75";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=60f00dcf35";
 
 const COMMON_TEST_FONTS = [
 	"Arial",
@@ -1656,7 +1656,7 @@ export async function collectWhoamiReport(appState) {
 			severity: "med",
 			disguisePenalty: uniqueSplitIps >= 3 ? 10 : 8,
 			privacyPenalty: 0,
-			detailZh: uniqueSplitIps > 1 ? `36 站共检出 ${uniqueSplitIps} 组跨区/多节点出口` : "多站点出口一致（含同区原生双栈）",
+			detailZh: uniqueSplitIps > 1 ? `20 站共检出 ${uniqueSplitIps} 组跨区/多节点出口` : "多站点出口一致（含同区原生双栈）",
 			detailEn: uniqueSplitIps > 1 ? `${uniqueSplitIps} distinct exit groups observed` : "Uniform exit",
 			fixZh: "若需对齐当地直连特征可临时切为全局单出口，避免跨站多 IP 关联",
 			fixEn: "Use uniform global exit if avoiding multi-IP correlation",
@@ -2911,7 +2911,7 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 
 	const p4 = isEn
 		? `Traffic exits through ${storyHl(providerShort, "default", report.exitAsn)}, ${storyHl(splitPhraseEn, report.uniqueSplitIps > 1 ? "warn" : "good")}, ${connPhraseEn}, ${storyHl(dcPhraseEn, report.isDcExit ? "warn" : "good")}; meanwhile ${storyHl(boundaryEn, boundaryTone)}.`
-		: `你通过 ${storyHl(providerShort, "default", report.exitAsn)} 上网，实测 ${storyHl(splitPhraseZh, report.uniqueSplitIps > 1 ? "warn" : "default", "由首页 36 站直连分流表汇总")}，${connPhraseZh}，且 ${storyHl(dcPhraseZh, report.isDcExit ? "warn" : "good")}；协议防线这边，${storyHl(boundaryZh, boundaryTone)}。`;
+		: `你通过 ${storyHl(providerShort, "default", report.exitAsn)} 上网，实测 ${storyHl(splitPhraseZh, report.uniqueSplitIps > 1 ? "warn" : "default", "由首页 20 站直连分流表汇总")}，${connPhraseZh}，且 ${storyHl(dcPhraseZh, report.isDcExit ? "warn" : "good")}；协议防线这边，${storyHl(boundaryZh, boundaryTone)}。`;
 
 	// 5. 偏好、防指纹与跨浏览器硬件锚点
 	const canvasPhraseZh = report.canvas?.noisy ? "开启了 Canvas 随机噪声干扰" : "没有任何 Canvas 防指纹噪声";

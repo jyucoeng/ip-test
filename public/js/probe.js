@@ -1,11 +1,11 @@
 /**
- * 全球主流网站连通性与 10 点延迟波动检测（首页 6 站快览 + 60 站 4 大分区 + 自定义站点 + 持续采样）
+ * 全球主流网站连通性与 10 点延迟波动检测（首页 3 站快览 + 20 站 4 大分区 + 自定义站点 + 持续采样）
  * - 首页快览 (6 站)：字节 / 淘宝 / 微信 / GitHub / Cloudflare / YouTube
- * - 分区全量测速 (60 站)：中国大陆 (12) / 日本 (8) / 美国 (24) / 全球与开发 (16)
+ * - 分区全量测速 (33 站)：中国大陆 (10) / 日本 (5) / 美国 (10) / 全球与开发 (8)
  * - 支持最多 8 个自定义域名（localStorage 持久化）与每站最多 10 点历史波动点阵
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=c11a58ac75";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=60f00dcf35";
 
 const CUSTOM_SITES_KEY = "ip-test-custom-sites";
 const MAX_CUSTOM_SITES = 8;
@@ -16,9 +16,6 @@ export const HOME_QUICK_SITES = [
 	{ id: "hq-bytedance", icon: "bytedance", name: "字节", nameEn: "ByteDance", domain: "www.bytedance.com", path: "/favicon.ico", region: "CN" },
 	{ id: "hq-taobao", icon: "taobao", name: "淘宝", nameEn: "Taobao", domain: "www.taobao.com", path: "/favicon.ico", region: "CN" },
 	{ id: "hq-wechat", icon: "wechat", name: "微信", nameEn: "WeChat", domain: "res.wx.qq.com", path: "/a/wx_fed/assets/res/NTI4MWU5.ico", region: "CN" },
-	{ id: "hq-github", icon: "github", name: "GitHub", nameEn: "GitHub", domain: "github.com", path: "/favicon.ico", region: "Global" },
-	{ id: "hq-cloudflare", icon: "cloudflare", name: "Cloudflare", nameEn: "Cloudflare", domain: "1.1.1.1", path: "/cdn-cgi/trace", region: "Global" },
-	{ id: "hq-youtube", icon: "youtube", name: "YouTube", nameEn: "YouTube", domain: "www.youtube.com", path: "/generate_204", region: "Global" },
 ];
 
 export const BUILTIN_PROBE_GROUPS = [
@@ -49,10 +46,7 @@ export const BUILTIN_PROBE_GROUPS = [
 			{ id: "jp-yahoo", icon: "yahoo", name: "Yahoo JP", nameEn: "Yahoo JP", domain: "www.yahoo.co.jp", path: "/favicon.ico" },
 			{ id: "jp-sony", icon: "sony", name: "Sony JP", nameEn: "Sony JP", domain: "www.sony.jp", path: "/favicon.ico" },
 			{ id: "jp-nintendo", icon: "nintendo", name: "Nintendo JP", nameEn: "Nintendo JP", domain: "www.nintendo.co.jp", path: "/favicon.ico" },
-			{ id: "jp-line", icon: "line", name: "LINE", nameEn: "LINE", domain: "line.me", path: "/favicon.ico" },
 			{ id: "jp-softbank", icon: "softbank", name: "SoftBank", nameEn: "SoftBank", domain: "www.softbank.jp", path: "/" },
-			{ id: "jp-pixiv", icon: "pixiv", name: "Pixiv", nameEn: "Pixiv", domain: "www.pixiv.net", path: "/favicon.ico" },
-			{ id: "jp-rakuten", icon: "rakuten", name: "Rakuten", nameEn: "Rakuten", domain: "www.rakuten.co.jp", path: "/favicon.ico" },
 			{ id: "jp-crunchyroll", icon: "crunchyroll", name: "Crunchyroll", nameEn: "Crunchyroll", domain: "crunchyroll.com", path: "/cdn-cgi/trace" },
 		],
 	},
@@ -62,29 +56,15 @@ export const BUILTIN_PROBE_GROUPS = [
 		title: "美国与北美",
 		items: [
 			{ id: "us-apple", icon: "apple", name: "Apple", nameEn: "Apple", domain: "www.apple.com", path: "/favicon.ico" },
-			{ id: "us-google", icon: "google", name: "Google", nameEn: "Google", domain: "www.google.com", path: "/generate_204" },
-			{ id: "us-youtube", icon: "youtube", name: "YouTube", nameEn: "YouTube", domain: "www.youtube.com", path: "/generate_204" },
-			{ id: "us-github", icon: "github", name: "GitHub", nameEn: "GitHub", domain: "github.com", path: "/favicon.ico" },
-			{ id: "us-chatgpt", icon: "chatgpt", name: "ChatGPT", nameEn: "ChatGPT", domain: "chatgpt.com", path: "/cdn-cgi/trace" },
 			{ id: "us-claude", icon: "claude", name: "Claude", nameEn: "Claude", domain: "claude.ai", path: "/cdn-cgi/trace" },
-			{ id: "us-gemini", icon: "gemini", name: "AI Studio", nameEn: "AI Studio", domain: "generativelanguage.googleapis.com", path: "/generate_204" },
-			{ id: "us-grok", icon: "grok", name: "Grok", nameEn: "Grok", domain: "grok.com", path: "/cdn-cgi/trace" },
-			{ id: "us-instagram", icon: "instagram", name: "Instagram", nameEn: "Instagram", domain: "www.instagram.com", path: "/favicon.ico" },
-			{ id: "us-facebook", icon: "facebook", name: "Facebook", nameEn: "Facebook", domain: "www.facebook.com", path: "/favicon.ico" },
-			{ id: "us-whatsapp", icon: "whatsapp", name: "WhatsApp", nameEn: "WhatsApp", domain: "static.whatsapp.net", path: "/rsrc.php/y1/r/FJbTMJqMap7.svg" },
-			{ id: "us-discord", icon: "discord", name: "Discord", nameEn: "Discord", domain: "gateway.discord.gg", path: "/cdn-cgi/trace" },
-			{ id: "us-x", icon: "x", name: "X / Twitter", nameEn: "X / Twitter", domain: "abs.twimg.com", path: "/favicons/twitter.3.ico" },
-			{ id: "us-reddit", icon: "reddit", name: "Reddit", nameEn: "Reddit", domain: "www.reddit.com", path: "/favicon.ico" },
 			{ id: "us-amazon", icon: "amazon", name: "Amazon", nameEn: "Amazon", domain: "www.amazon.com", path: "/favicon.ico" },
 			{ id: "us-paypal", icon: "paypal", name: "PayPal", nameEn: "PayPal", domain: "www.paypalobjects.com", path: "/favicon.ico" },
-			{ id: "us-cloudflare", icon: "cloudflare", name: "Cloudflare", nameEn: "Cloudflare", domain: "1.1.1.1", path: "/cdn-cgi/trace" },
 			{ id: "us-bing", icon: "bing", name: "Bing", nameEn: "Bing", domain: "www.bing.com", path: "/favicon.ico" },
 			{ id: "us-steam", icon: "steam", name: "Steam", nameEn: "Steam", domain: "store.steampowered.com", path: "/favicon.ico" },
 			{ id: "us-xbox", icon: "xbox", name: "Xbox", nameEn: "Xbox", domain: "www.xbox.com", path: "/favicon.ico" },
 			{ id: "us-netflix", icon: "netflix", name: "Netflix", nameEn: "Netflix", domain: "assets.nflxext.com", path: "/ffe/siteui/common/icons/nficon2016.ico" },
 			{ id: "us-disney", icon: "disneyplus", name: "Disney+", nameEn: "Disney+", domain: "www.disneyplus.com", path: "/favicon.ico" },
 			{ id: "us-zoom", icon: "zoom", name: "Zoom", nameEn: "Zoom", domain: "st1.zoom.us", path: "/cdn-cgi/trace" },
-			{ id: "us-twitch", icon: "twitch", name: "Twitch", nameEn: "Twitch", domain: "www.twitch.tv", path: "/favicon.ico" },
 		],
 	},
 	{
@@ -92,22 +72,15 @@ export const BUILTIN_PROBE_GROUPS = [
 		titleKey: "groupGlobal",
 		title: "全球与开发",
 		items: [
-			{ id: "gl-tiktok", icon: "tiktok", name: "TikTok", nameEn: "TikTok", domain: "www.tiktok.com", path: "/favicon.ico" },
-			{ id: "gl-spotify", icon: "spotify", name: "Spotify", nameEn: "Spotify", domain: "open.spotify.com", path: "/favicon.ico" },
 			{ id: "gl-npm", icon: "npm", name: "npm", nameEn: "npm", domain: "registry.npmjs.org", path: "/cdn-cgi/trace" },
 			{ id: "gl-jsdelivr", icon: "jsdelivr", name: "jsDelivr", nameEn: "jsDelivr", domain: "cdn.jsdelivr.net", path: "/favicon.ico" },
 			{ id: "gl-deepl", icon: "deepl", name: "DeepL", nameEn: "DeepL", domain: "deepl.com", path: "/cdn-cgi/trace" },
-			{ id: "gl-bbc", icon: "bbc", name: "BBC", nameEn: "BBC", domain: "www.bbc.com", path: "/favicon.ico" },
 			{ id: "gl-shopee", icon: "shopee", name: "Shopee", nameEn: "Shopee", domain: "shopee.sg", path: "/favicon.ico" },
 			{ id: "gl-booking", icon: "booking", name: "Booking", nameEn: "Booking", domain: "www.booking.com", path: "/favicon.ico" },
-			{ id: "gl-wikipedia", icon: "wikipedia", name: "Wikipedia", nameEn: "Wikipedia", domain: "www.wikipedia.org", path: "/static/favicon/wikipedia.ico" },
 			{ id: "gl-naver", icon: "naver", name: "Naver", nameEn: "Naver", domain: "www.naver.com", path: "/favicon.ico" },
-			{ id: "gl-mistral", icon: "mistral", name: "Mistral AI", nameEn: "Mistral AI", domain: "mistral.ai", path: "/cdn-cgi/trace" },
-			{ id: "gl-perplexity", icon: "perplexity", name: "Perplexity", nameEn: "Perplexity", domain: "www.perplexity.ai", path: "/cdn-cgi/trace" },
 			{ id: "gl-notion", icon: "notion", name: "Notion", nameEn: "Notion", domain: "notion.so", path: "/cdn-cgi/trace" },
 			{ id: "gl-gitlab", icon: "gitlab", name: "GitLab", nameEn: "GitLab", domain: "gitlab.com", path: "/cdn-cgi/trace" },
 			{ id: "gl-vercel", icon: "vercel", name: "Vercel", nameEn: "Vercel", domain: "vercel.com", path: "/favicon.ico" },
-			{ id: "gl-telegram", icon: "telegram", name: "Telegram", nameEn: "Telegram", domain: "web.telegram.org", path: "/favicon.ico" },
 		],
 	},
 ];

@@ -1,12 +1,12 @@
 /**
- * 36 站真实 IP 分流透视引擎（带品牌图标与回退探针）
+ * 20 站真实 IP 分流透视引擎（带品牌图标与回退探针）
  * 直接从用户浏览器并发请求 20 个实测支持 CORS 的站点 /cdn-cgi/trace，
  * 获取本机代理分流规则下各网站真实看到的出口 IP、CF 机房 Colo、协议与耗时，
  * 并去重汇总后通过同源 /api/geoip-batch 一次补全归属地与 ASN。
  */
 
-import { getLang, inferCountryCode } from "./i18n.js?v=c11a58ac75";
-import { fetchWithTimeout } from "./utils.js?v=c11a58ac75";
+import { getLang, inferCountryCode } from "./i18n.js?v=60f00dcf35";
+import { fetchWithTimeout } from "./utils.js?v=60f00dcf35";
 
 export const SPLIT_GROUPS = [
 	{ id: "all", labelZh: "全部站点", labelEn: "All" },
@@ -132,7 +132,7 @@ export async function fetchGeoBatch(ips) {
 }
 
 /**
- * 并发探测全部 36 站分流，完成后自动批量补全 GeoIP
+ * 并发探测全部 20 站分流，完成后自动批量补全 GeoIP
  */
 export async function runSplitMatrixChecks({ onRowUpdate, onBatchGeoReady, signal }) {
 	const queue = [...SPLIT_SITES];

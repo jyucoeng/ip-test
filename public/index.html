@@ -6,13 +6,13 @@
     <title>叮当 × IP Test — 独立分模块 IP 分流、云选区测速与深度体检</title>
     <meta
       name="description"
-      content="叮当 × IP Test：独立分模块 IP 与网络诊断工具，支持我的 IP 实时分流透视、多库 IP 深度体检评分、全球 60 站连通测试、AI 信任评分与防降智自检、GCP/OCI 选区与全球 MTR 路由追踪。"
+      content="叮当 × IP Test：独立分模块 IP 与网络诊断工具，支持我的 IP 实时分流透视、多库 IP 深度体检评分、全球 33 站连通测试、AI 信任评分与防降智自检、GCP/OCI 选区与全球 MTR 路由追踪。"
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=c11a58ac75" />
-    <script src="/vendor/leaflet/leaflet.js?v=c11a58ac75"></script>
-    <link rel="stylesheet" href="/css/style.css?v=c11a58ac75" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=60f00dcf35" />
+    <script src="/vendor/leaflet/leaflet.js?v=60f00dcf35"></script>
+    <link rel="stylesheet" href="/css/style.css?v=60f00dcf35" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -191,7 +191,7 @@
       </div>
 
       <!-- ================================================================
-           VIEW 1: 我的 IP (#/) — Hero + 三路出口 + 快捷接驳栏 + 分流去重 + 36 站分流透视
+           VIEW 1: 我的 IP (#/) — Hero + 三路出口 + 快捷接驳栏 + 分流去重 + 20 站分流透视
            ================================================================ -->
       <section id="view-home" class="page-view is-active" aria-label="我的 IP 与实时分流">
         <!-- Hero 与三路对比 -->
@@ -287,7 +287,7 @@
             </div>
             <div class="home-bridge-actions">
               <a href="#/ip" class="action-chip-btn is-active" data-route="/ip" data-i18n="bridgeGoIp">进入 IP 体检报告 →</a>
-              <a href="#/link" class="action-chip-btn" data-route="/link" data-i18n="bridgeGoLink">进入 60 站连通测试 →</a>
+              <a href="#/link" class="action-chip-btn" data-route="/link" data-i18n="bridgeGoLink">进入 33 站连通测试 →</a>
               <a href="#/ai" class="action-chip-btn" data-route="/ai" data-i18n="bridgeGoAi">AI 信任评分检测 →</a>
             </div>
           </div>
@@ -302,13 +302,13 @@
           </div>
         </div>
 
-        <!-- 36 站真实分流透视表 -->
+        <!-- 20 站真实分流透视表 -->
         <div id="split-matrix-card" class="content-card accent-terra stagger-item split-matrix-card" style="--stagger: 2">
           <div class="card-header">
             <div class="card-title-group">
               <span class="accent-dot tone-terra"></span>
               <div>
-                <h2 id="heading-split-matrix" class="card-title" data-i18n="secSplitMatrix">36 站真实 IP 分流透视表</h2>
+                <h2 id="heading-split-matrix" class="card-title" data-i18n="secSplitMatrix">20 站真实 IP 分流透视表</h2>
                 <div class="card-subtitle" data-i18n="splitMatrixSub">通过浏览器直连各站 /cdn-cgi/trace 采集真实出口 IP、CF 节点与归属地</div>
               </div>
             </div>
@@ -356,7 +356,7 @@
           <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
           <div class="module-bridge-right">
             <a href="#/ai" class="action-chip-btn" data-route="/ai" data-i18n="bridgeGoAi">AI 信任评分检测 →</a>
-            <a href="#/link" class="action-chip-btn" data-route="/link" data-i18n="bridgeGoLink">进入 60 站连通测试 →</a>
+            <a href="#/link" class="action-chip-btn" data-route="/link" data-i18n="bridgeGoLink">进入 33 站连通测试 →</a>
           </div>
         </div>
 
@@ -661,14 +661,14 @@
       </section>
 
       <!-- ================================================================
-           VIEW 4: 连通测试中心 (#/link) — 6 站极速预览 + 60 站连通点阵 + 12 CDN + 10 路探针
+           VIEW 4: 连通测试中心 (#/link) — 6 站极速预览 + 33 站连通点阵 + 12 CDN + 10 路探针
            ================================================================ -->
       <section id="view-link" class="page-view" hidden aria-label="全球连通性与 CDN 测速">
         <div class="module-bridge-strip stagger-item" style="--stagger: 0">
           <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
           <div class="section-jump-bar" style="margin-bottom: 0" role="navigation" aria-label="页内区块跳转">
-            <button type="button" class="filter-pill is-active" data-jump-target="link-quick-card" data-i18n="jumpQuick6">主流 6 站快览</button>
-            <button type="button" class="filter-pill" data-jump-target="link-probes-section" data-i18n="jumpProbes60">60 站连通点阵</button>
+            <button type="button" class="filter-pill is-active" data-jump-target="link-quick-card" data-i18n="jumpQuick6">主流 3 站快览</button>
+            <button type="button" class="filter-pill" data-jump-target="link-probes-section" data-i18n="jumpProbes33">33 站连通点阵</button>
             <button type="button" class="filter-pill" data-jump-target="link-cdn-card" data-i18n="jumpCdn12">12 家全球 CDN</button>
             <button type="button" class="filter-pill" data-jump-target="link-probes-card" data-i18n="jumpProbes10">10 路多源出口</button>
           </div>
@@ -712,14 +712,14 @@
             <div class="card-title-group">
               <span class="accent-dot tone-olive"></span>
               <div>
-                <h2 class="card-title" data-i18n="secProbeTitle">全球 60 站连通性与 10 点波动点阵</h2>
+                <h2 class="card-title" data-i18n="secProbeTitle">全球 33 站连通性与 10 点波动点阵</h2>
                 <div class="card-subtitle" data-i18n="probeSub">覆盖中国大陆 (12) / 日本 (8) / 美国与北美 (24) / 全球与开发 (16)，取多轮中位数延迟</div>
               </div>
             </div>
             <div class="header-actions">
               <span id="probe-summary" class="card-subtitle">点击单卡可单独重测</span>
               <button id="btn-live-probe" class="action-chip-btn" type="button" data-i18n="btnLiveProbe">开启持续监测</button>
-              <button id="btn-retest-probes" class="action-chip-btn" type="button" data-i18n="btnRetestProbes">重测全部 60 站</button>
+              <button id="btn-retest-probes" class="action-chip-btn" type="button" data-i18n="btnRetestProbes">重测全部 33 站</button>
             </div>
           </div>
 
@@ -1845,6 +1845,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=c11a58ac75"></script>
+    <script type="module" src="/js/main.js?v=60f00dcf35"></script>
 </body>
 </html>
