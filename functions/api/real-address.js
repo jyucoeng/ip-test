@@ -63,13 +63,17 @@ async function fetchRandomUser(nat = "US") {
   );
   const u = d?.results?.[0];
   if (!u?.name || !u?.phone) throw new Error("randomuser 资料不可用");
+  // randomuser.me 在部分国家返回 NaN* / undefined 之类的损坏 id 值，绝不能原样展示
+  let ssn = String(u.id?.value || "").trim();
+  const ssnName = String(u.id?.name || "SSN").trim() || "SSN";
+  if (!ssn || /NaN|undefined|null/i.test(ssn)) ssn = "";
   return {
     firstName: u.name.first || "",
     lastName: u.name.last || "",
     title: u.name.title || "",
     phone: normalizePhone(u.phone, country),
-    ssn: u.id?.value || "",
-    ssnName: u.id?.name || "SSN",
+    ssn,
+    ssnName,
     nat: country,
   };
 }
@@ -90,7 +94,7 @@ async function reverseGeocode(lat, lon, zoom = 18) {
     encodeURIComponent(String(lon)) +
     "&format=json&zoom=" +
     encodeURIComponent(String(zoom)) +
-    "&accept-language=en&addressdetails=1";
+    "&addressdetails=1&accept-language=en";
   const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 8000);
   return d?.address || null;
 }
@@ -170,12 +174,13 @@ function buildAddress(raw, fallback, coords) {
   const streetLine = houseNumber ? `${houseNumber} ${road}` : road;
   const city = s(a.city || a.town || a.village || a.municipality || a.county || fallback.city);
   const state = s(a.state || a.province || a.region || fallback.region);
+  const postcode = s(a.postcode || fallback.postalCode);
   return {
     road: streetLine,
     houseNumber,
     city,
     state,
-    postcode: s(a.postcode || fallback.postalCode),
+    postcode,
     country: s(a.country || fallback.country),
     countryCode: s(a.country_code || fallback.countryCode).toUpperCase(),
     displayName: "",

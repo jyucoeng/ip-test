@@ -1,14 +1,14 @@
 // VIEW 14：真实地址生成器（按 GuooGaii/ip-geoaddress-generator 开源流程自行实现）
 // 后端 /api/real-address 直接聚合 randomuser.me + GeoIP/ipapi.co + Nominatim + mail.tm
 
-import { escapeHtml } from "./utils.js?v=2f161c3ba2";
+import { escapeHtml } from "./utils.js?v=8c955501fa";
 
 const REAL_ADDRESS_STORAGE_KEY = "ip-test-real-address-history";
 const RA_FIELDS = [
 	{ id: "lastName", labelZh: "姓", labelEn: "Last Name", get: (d) => d.profile.lastName },
 	{ id: "firstName", labelZh: "名", labelEn: "First Name", get: (d) => d.profile.firstName },
 	{ id: "phone", labelZh: "电话", labelEn: "Phone", get: (d) => d.profile.phone },
-	{ id: "ssn", labelZh: "SSN", labelEn: "SSN", get: (d) => d.profile.ssn },
+	{ id: "ssn", labelZh: "证件号", labelEn: "ID Number", get: (d) => d.profile.ssn },
 	{ id: "email", labelZh: "邮箱", labelEn: "Email", get: (d) => d.profile.email },
 ];
 const RA_ADDR_FIELDS = [
