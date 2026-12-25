@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=681bb4dfcd";
+} from "./ai-cf.js?v=0f5f097fbc";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=681bb4dfcd";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=681bb4dfcd";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=681bb4dfcd";
-import { runDnsChecks } from "./dns.js?v=681bb4dfcd";
+} from "./card-export.js?v=0f5f097fbc";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=0f5f097fbc";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=0f5f097fbc";
+import { runDnsChecks } from "./dns.js?v=0f5f097fbc";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=681bb4dfcd";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=681bb4dfcd";
+} from "./i18n.js?v=0f5f097fbc";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=0f5f097fbc";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=681bb4dfcd";
-import { renderSiteIcon } from "./site-icons.js?v=681bb4dfcd";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=681bb4dfcd";
+} from "./probe.js?v=0f5f097fbc";
+import { renderSiteIcon } from "./site-icons.js?v=0f5f097fbc";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=0f5f097fbc";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=681bb4dfcd";
+} from "./utils.js?v=0f5f097fbc";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=681bb4dfcd";
-import { runWebRtcCheck } from "./webrtc.js?v=681bb4dfcd";
+} from "./blockcheck.js?v=0f5f097fbc";
+import { runWebRtcCheck } from "./webrtc.js?v=0f5f097fbc";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=681bb4dfcd";
+} from "./whoami.js?v=0f5f097fbc";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,15 +96,15 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=681bb4dfcd";
+} from "./trace.js?v=0f5f097fbc";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=681bb4dfcd";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=681bb4dfcd";
+} from "./real-address.js?v=0f5f097fbc";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=0f5f097fbc";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -1558,7 +1558,17 @@ function renderIntelHistoryBar() {
 					`<span class="history-chip" data-history-ip="${escapeHtml(item.ip)}"><button type="button" class="preset-btn mono history-chip-main" data-history-open="${escapeHtml(item.ip)}">${item.countryCode ? renderCountryFlagSvg(item.countryCode) : ""}${escapeHtml(fmtIpPrivacy(item.ip))} · ${item.riskScore}%</button><button type="button" class="history-chip-del" data-history-del="${escapeHtml(item.ip)}" aria-label="${isEn ? "Remove from history" : "删除该历史记录"}" title="${isEn ? "Remove from history" : "删除该历史记录"}">×</button></span>`,
 			)
 			.join("")}
+		<button type="button" id="btn-intel-history-clear" class="intel-history-clear" title="${isEn ? "Clear history" : "清空全部历史"}">${isEn ? "Clear all" : "清空"}</button>
 	`;
+	bar.querySelector("#btn-intel-history-clear")?.addEventListener("click", () => {
+		try {
+			localStorage.removeItem(INTEL_HISTORY_KEY);
+		} catch {
+			// 忽略存储限制
+		}
+		renderIntelHistoryBar();
+		showToast(isEn ? "History cleared" : "已清空最近体检记录");
+	});
 	bar.querySelectorAll("[data-history-open]").forEach((btn) => {
 		btn.addEventListener("click", () => {
 			const ip = btn.dataset.historyOpen;

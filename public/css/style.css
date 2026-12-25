@@ -6110,6 +6110,24 @@ kbd {
 	opacity: 1;
 }
 
+.intel-history-clear {
+	margin-left: auto;
+	padding: 3px 9px;
+	border-radius: 999px;
+	border: 1px solid var(--line);
+	background: transparent;
+	color: var(--text-faint);
+	font-size: 11.5px;
+	font-weight: 600;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+.intel-history-clear:hover {
+	border-color: var(--danger-line);
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+
 .intel-leaflet-map {
 	width: 100%;
 	height: 320px;
