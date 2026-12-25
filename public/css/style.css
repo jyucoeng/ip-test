@@ -8627,9 +8627,22 @@ kbd {
 
 /* 原站风格：点击「请选择地址」弹出独立浮层卡片（国家 / 州 / 城市 / 确认） */
 .ra-address-picker {
-	position: relative;
+	display: flex;
 	flex: 1 1 420px;
+	gap: 8px;
+	align-items: center;
 	min-width: 0;
+}
+
+.ra-address-trigger-wrap {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+}
+
+#btn-ra-generate-address {
+	flex-shrink: 0;
+	min-height: 36px;
 }
 
 .ra-address-trigger {
@@ -8664,9 +8677,14 @@ kbd {
 }
 .ra-address-popover[hidden] { display: none; }
 
-.ra-select {
+.ra-combo {
+	position: relative;
 	width: 100%;
-	padding: 8px 10px;
+}
+
+.ra-combo-input {
+	width: 100%;
+	padding: 8px 26px 8px 10px;
 	border-radius: 8px;
 	border: 1px solid var(--line);
 	background: var(--surface);
@@ -8675,8 +8693,47 @@ kbd {
 	cursor: pointer;
 	outline: none;
 }
-.ra-select:focus { border-color: var(--brand-accent); }
-.ra-select:disabled { opacity: 0.55; cursor: not-allowed; }
+.ra-combo-input:focus { border-color: var(--brand-accent); cursor: text; }
+.ra-combo-input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.ra-combo-arrow {
+	position: absolute;
+	right: 9px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--text-faint);
+	font-size: 11px;
+	pointer-events: none;
+}
+
+.ra-combo-list {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: calc(100% + 4px);
+	max-height: 220px;
+	overflow-y: auto;
+	border-radius: 9px;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.25);
+	z-index: 40;
+}
+.ra-combo-list[hidden] { display: none; }
+.ra-combo-opt {
+	display: block;
+	width: 100%;
+	text-align: left;
+	padding: 8px 11px;
+	border: none;
+	background: transparent;
+	color: var(--text);
+	font-size: 13px;
+	cursor: pointer;
+}
+.ra-combo-opt:hover,
+.ra-combo-opt.is-active { background: var(--brand-tint); color: var(--accent-bg); }
+.ra-combo-empty { padding: 10px 11px; color: var(--text-faint); font-size: 12.5px; }
 
 .ra-popover-confirm {
 	width: 100%;
@@ -8873,7 +8930,8 @@ kbd {
 	}
 	.ra-address-trigger { padding: 9px 11px; font-size: 14px; }
 	.ra-address-popover { width: 100%; position: relative; top: 6px; }
-	.ra-select { padding: 9px 10px; font-size: 14px; }
+	.ra-combo-input { padding: 9px 26px 9px 10px; font-size: 14px; }
+	#btn-ra-generate-address { min-height: 40px; }
 	.ra-popover-confirm { min-height: 40px; }
 
 	#btn-ra-generate {

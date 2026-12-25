@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=ac85e24372";
+} from "./ai-cf.js?v=2f161c3ba2";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=ac85e24372";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=ac85e24372";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=ac85e24372";
-import { runDnsChecks } from "./dns.js?v=ac85e24372";
+} from "./card-export.js?v=2f161c3ba2";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=2f161c3ba2";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=2f161c3ba2";
+import { runDnsChecks } from "./dns.js?v=2f161c3ba2";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=ac85e24372";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=ac85e24372";
+} from "./i18n.js?v=2f161c3ba2";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=2f161c3ba2";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=ac85e24372";
-import { renderSiteIcon } from "./site-icons.js?v=ac85e24372";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=ac85e24372";
+} from "./probe.js?v=2f161c3ba2";
+import { renderSiteIcon } from "./site-icons.js?v=2f161c3ba2";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=2f161c3ba2";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=ac85e24372";
+} from "./utils.js?v=2f161c3ba2";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=ac85e24372";
-import { runWebRtcCheck } from "./webrtc.js?v=ac85e24372";
+} from "./blockcheck.js?v=2f161c3ba2";
+import { runWebRtcCheck } from "./webrtc.js?v=2f161c3ba2";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=ac85e24372";
+} from "./whoami.js?v=2f161c3ba2";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,15 +96,15 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=ac85e24372";
+} from "./trace.js?v=2f161c3ba2";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=ac85e24372";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=ac85e24372";
+} from "./real-address.js?v=2f161c3ba2";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=2f161c3ba2";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -6080,21 +6080,48 @@ function bindStaticClickHandlers() {
 		trig.setAttribute("aria-expanded", String(opening));
 		if (opening) loadGeoLocations();
 	});
-	document.getElementById("ra-country")?.addEventListener("change", syncGeoLocationSelects);
-	document.getElementById("ra-state")?.addEventListener("change", syncGeoLocationSelects);
-	document.getElementById("ra-city")?.addEventListener("change", syncGeoLocationSelects);
+	for (const level of ["country", "state", "city"]) {
+		const input = document.getElementById(`ra-${level}-search`);
+		const list = document.getElementById(`ra-${level}-list`);
+		input?.addEventListener("focus", () => {
+			if (input.disabled) return;
+			closeGeoComboLists(`ra-${level}-list`);
+			renderGeoComboList(level);
+		});
+		input?.addEventListener("input", () => {
+			if (input.dataset.value) {
+				delete input.dataset.value;
+				updateGeoComboConfirm();
+			}
+			renderGeoComboList(level);
+		});
+		input?.addEventListener("blur", () => setTimeout(() => {
+			if (list) list.hidden = true;
+			input.value = input.dataset.value || "";
+		}, 160));
+		list?.addEventListener("mousedown", (e) => {
+			const opt = e.target.closest("[data-ra-opt]");
+			if (!opt) return;
+			e.preventDefault();
+			setGeoComboValue(level, opt.dataset.raValue, opt.dataset.raOpt);
+		});
+	}
 	document.getElementById("btn-ra-location-confirm")?.addEventListener("click", () => {
-		const cc = document.getElementById("ra-country")?.value || "";
-		const st = document.getElementById("ra-state")?.value || "";
-		const city = document.getElementById("ra-city")?.value || "";
+		const cc = document.getElementById("ra-country-search")?.dataset.value || "";
+		const st = document.getElementById("ra-state-search")?.dataset.value || "";
+		const city = document.getElementById("ra-city-search")?.dataset.value || "";
 		if (!cc || !city) return;
-		const countryName = state.geoLocations?.[cc]?.n || cc;
-		const label = `${countryName}${st ? " · " + st : ""} · ${city}`;
+		const label = `${st ? st + " · " : ""}${city}`;
 		const trig = document.getElementById("ra-address-trigger");
 		const lbl = document.getElementById("ra-address-trigger-label");
 		if (trig) trig.classList.add("has-value");
 		if (lbl) lbl.textContent = label;
 		closeAddressPopover();
+		closeGeoComboLists();
+		state.realAddressMode = "address";
+		runRealAddressGenerate();
+	});
+	document.getElementById("btn-ra-generate-address")?.addEventListener("click", () => {
 		state.realAddressMode = "address";
 		runRealAddressGenerate();
 	});
@@ -6952,33 +6979,70 @@ function closeAddressPopover() {
 	const trig = document.getElementById("ra-address-trigger");
 	if (pop) pop.hidden = true;
 	if (trig) trig.setAttribute("aria-expanded", "false");
+	closeGeoComboLists();
 }
 
-function fillGeoSelect(sel, placeholder, items, keepValue) {
-	if (!sel) return;
-	sel.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>` + items
-		.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
-	if (keepValue && items.includes(keepValue)) sel.value = keepValue;
+function geoComboItems(level) {
+	const data = state.geoLocations || {};
+	const cc = document.getElementById("ra-country-search")?.dataset.value || "";
+	const st = document.getElementById("ra-state-search")?.dataset.value || "";
+	if (level === "country") return Object.entries(data).map(([code, v]) => ({ value: code, label: v.n }));
+	const entry = data[cc];
+	if (level === "state") return (entry?.s || []).map((s) => ({ value: s, label: s }));
+	return (st ? (entry?.sc?.[st] || []) : []).map((c) => ({ value: c, label: c }));
 }
 
-function syncGeoLocationSelects() {
-	const data = state.geoLocations;
-	const cSel = document.getElementById("ra-country");
-	const sSel = document.getElementById("ra-state");
-	const citySel = document.getElementById("ra-city");
+function renderGeoComboList(level) {
+	const input = document.getElementById(`ra-${level}-search`);
+	const list = document.getElementById(`ra-${level}-list`);
+	if (!input || !list) return;
+	const q = (input.value || "").trim().toLowerCase();
+	const selected = input.dataset.value || "";
+	const filtering = q && q !== selected.toLowerCase();
+	const items = geoComboItems(level);
+	const filtered = filtering ? items.filter((v) => v.label.toLowerCase().includes(q)) : items;
+	if (!filtered.length) {
+		list.innerHTML = `<div class="ra-combo-empty">${getLang() === "en" ? "No match" : "无匹配项"}</div>`;
+	} else {
+		list.innerHTML = filtered.slice(0, 120).map((v) =>
+			`<button type="button" class="ra-combo-opt${v.value === selected ? " is-active" : ""}" data-ra-value="${escapeHtml(v.value)}" data-ra-opt="${escapeHtml(v.label)}">${escapeHtml(v.label)}</button>`
+		).join("");
+	}
+	list.hidden = false;
+}
+
+function closeGeoComboLists(except = "") {
+	for (const level of ["country", "state", "city"]) {
+		if (level === except) continue;
+		const list = document.getElementById(`ra-${level}-list`);
+		if (list) list.hidden = true;
+	}
+}
+
+function setGeoComboValue(level, value, label) {
+	const input = document.getElementById(`ra-${level}-search`);
+	if (!input) return;
+	input.dataset.value = value || "";
+	input.value = label || "";
+	closeGeoComboLists();
+	if (level === "country") {
+		const s = document.getElementById("ra-state-search");
+		const c = document.getElementById("ra-city-search");
+		if (s) { s.dataset.value = ""; s.value = ""; s.disabled = !value; }
+		if (c) { c.dataset.value = ""; c.value = ""; c.disabled = !value; }
+	} else if (level === "state") {
+		const c = document.getElementById("ra-city-search");
+		if (c) { c.dataset.value = ""; c.value = ""; c.disabled = !value; }
+	}
+	updateGeoComboConfirm();
+}
+
+function updateGeoComboConfirm() {
 	const okBtn = document.getElementById("btn-ra-location-confirm");
-	if (!data || !cSel || !sSel || !citySel) return;
-	const cc = cSel.value;
-	const prevState = sSel.value;
-	const prevCity = citySel.value;
-	const states = data[cc]?.s || [];
-	const cityMap = data[cc]?.sc || {};
-	const cities = prevState ? (cityMap[prevState] || []) : [];
-	fillGeoSelect(sSel, t("raSelectState"), states, prevState);
-	fillGeoSelect(citySel, t("raSelectCity"), cities, prevCity);
-	sSel.disabled = !cc || states.length === 0;
-	citySel.disabled = !cc || !prevState || cities.length === 0;
-	if (okBtn) okBtn.disabled = !cc || !citySel.value;
+	if (!okBtn) return;
+	const cc = document.getElementById("ra-country-search")?.dataset.value || "";
+	const city = document.getElementById("ra-city-search")?.dataset.value || "";
+	okBtn.disabled = !cc || !city;
 }
 
 async function loadGeoLocations() {
@@ -6987,12 +7051,7 @@ async function loadGeoLocations() {
 		const res = await fetch("/data/geo-locations.json", { cache: "force-cache" });
 		if (!res.ok) throw new Error("HTTP " + res.status);
 		state.geoLocations = await res.json();
-		const cSel = document.getElementById("ra-country");
-		if (cSel) {
-			const cur = cSel.value;
-			fillGeoSelect(cSel, t("raSelectCountry"), Object.values(state.geoLocations).map((v) => v.n), cur);
-		}
-		syncGeoLocationSelects();
+		updateGeoComboConfirm();
 	} catch (e) {
 		showToast("地理选项加载失败：" + String((e && e.message) || e));
 	}
@@ -7002,6 +7061,7 @@ function setRealAddressButtonLoading(loading) {
 	const isEn = getLang() === "en";
 	const buttons = [
 		{ id: "btn-ra-generate", label: t("raGenerate"), loadingLabel: isEn ? "Generating..." : "生成中..." },
+		{ id: "btn-ra-generate-address", label: t("raGenerate"), loadingLabel: isEn ? "Generating..." : "生成中..." },
 		{ id: "btn-ra-location-confirm", label: t("raConfirm"), loadingLabel: isEn ? "Confirming..." : "确认中..." },
 	];
 	for (const b of buttons) {
@@ -7018,7 +7078,7 @@ function setRealAddressButtonLoading(loading) {
 				el.innerHTML = el.dataset.raOriginalHtml;
 				delete el.dataset.raOriginalHtml;
 			}
-			el.disabled = b.id === "btn-ra-location-confirm" ? !document.getElementById("ra-city")?.value : false;
+			el.disabled = b.id === "btn-ra-location-confirm" ? !document.getElementById("ra-city-search")?.dataset.value : false;
 		}
 	}
 }
@@ -7035,9 +7095,9 @@ async function runRealAddressGenerate() {
 	try {
 		const qs = new URLSearchParams({ mode, lang: getLang() });
 		if (mode === "address") {
-			const cc = document.getElementById("ra-country")?.value || "";
-			const st = document.getElementById("ra-state")?.value || "";
-			const city = document.getElementById("ra-city")?.value || "";
+			const cc = document.getElementById("ra-country-search")?.dataset.value || "";
+			const st = document.getElementById("ra-state-search")?.dataset.value || "";
+			const city = document.getElementById("ra-city-search")?.dataset.value || "";
 			const countryName = state.geoLocations?.[cc]?.n || cc;
 			qs.set("target", [city, st, countryName].filter(Boolean).join("|"));
 			if (cc) qs.set("nat", cc);
