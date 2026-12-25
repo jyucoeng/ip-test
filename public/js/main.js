@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=3559aa316b";
+} from "./ai-cf.js?v=68a7acf08b";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=3559aa316b";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=3559aa316b";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=3559aa316b";
-import { runDnsChecks } from "./dns.js?v=3559aa316b";
+} from "./card-export.js?v=68a7acf08b";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=68a7acf08b";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=68a7acf08b";
+import { runDnsChecks } from "./dns.js?v=68a7acf08b";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=3559aa316b";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=3559aa316b";
+} from "./i18n.js?v=68a7acf08b";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=68a7acf08b";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=3559aa316b";
-import { renderSiteIcon } from "./site-icons.js?v=3559aa316b";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=3559aa316b";
+} from "./probe.js?v=68a7acf08b";
+import { renderSiteIcon } from "./site-icons.js?v=68a7acf08b";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=68a7acf08b";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=3559aa316b";
+} from "./utils.js?v=68a7acf08b";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=3559aa316b";
-import { runWebRtcCheck } from "./webrtc.js?v=3559aa316b";
+} from "./blockcheck.js?v=68a7acf08b";
+import { runWebRtcCheck } from "./webrtc.js?v=68a7acf08b";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=3559aa316b";
+} from "./whoami.js?v=68a7acf08b";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,15 +96,15 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=3559aa316b";
+} from "./trace.js?v=68a7acf08b";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=3559aa316b";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=3559aa316b";
+} from "./real-address.js?v=68a7acf08b";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=68a7acf08b";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -2867,19 +2867,13 @@ async function runAiSection(force = false) {
 	renderAiConsistency();
 	renderAiHistory();
 
+	// 只保留实测支持 CORS 的 trace 端点；认证/API 根路径（api.openai.com、
+	// accounts.google.com、generativelanguage.googleapis.com 等）在浏览器直连时
+	// 必然返回 403/404/401/421，既拿不到 RTT 又刷控制台，因此不再主动请求。
 	const extraProbes = [
 		{ id: "claude-main", url: "https://claude.ai/cdn-cgi/trace" },
 		{ id: "anthropic-docs", url: "https://docs.anthropic.com/cdn-cgi/trace" },
 		{ id: "chatgpt-main", url: "https://chatgpt.com/cdn-cgi/trace" },
-		{ id: "openai-api", url: "https://api.openai.com/" },
-		{ id: "ag-web", url: "https://antigravity.google/" },
-		{ id: "ag-api", url: "https://cloudcode-pa.googleapis.com/" },
-		{ id: "ag-auth", url: "https://accounts.google.com/" },
-		{ id: "gemini-web", url: "https://gemini.google.com/" },
-		{ id: "gemini-studio", url: "https://aistudio.google.com/" },
-		{ id: "gemini-api", url: "https://generativelanguage.googleapis.com/" },
-		{ id: "google-search", url: "https://www.google.com/generate_204" },
-		{ id: "google-youtube", url: "https://www.youtube.com/generate_204" },
 	];
 
 	const splitNeedIds = ["claude", "anthropic", "chatgpt", "openai", "sora"];
@@ -2920,14 +2914,12 @@ async function runAiSection(force = false) {
 		...extraProbes.map(async (p) => {
 			const start = performance.now();
 			try {
-				// 这些站点多数需要登录或只返回 403/404/421，属于预期响应；
-				// 用 no-cors 探测是否可达即可，避免浏览器控制台刷出红字。
-				await fetchWithTimeout(
+				const res = await fetchWithTimeout(
 					p.url,
-					{ mode: "no-cors", cache: "no-store", referrerPolicy: "no-referrer", credentials: "omit" },
+					{ cache: "no-store", referrerPolicy: "no-referrer", credentials: "omit" },
 					4000,
 				);
-				state.aiExtraRtt.set(p.id, { ok: true, rtt: Math.round(performance.now() - start) });
+				state.aiExtraRtt.set(p.id, { ok: res.ok, rtt: res.ok ? Math.round(performance.now() - start) : null });
 			} catch {
 				state.aiExtraRtt.set(p.id, { ok: false, rtt: null });
 			}
