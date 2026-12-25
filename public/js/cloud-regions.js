@@ -4,7 +4,7 @@
  * 真实测量当前网络环境（直连或代理）到各大云机房地区的网络延迟与抖动。
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=35f5453461";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=c58f81cc49";
 
 export const GCP_REGIONS = [
 	// 亚太 (11)
@@ -113,7 +113,7 @@ export const OCI_REGIONS = [
 export const ALL_CLOUD_REGIONS = [...GCP_REGIONS, ...OCI_REGIONS];
 
 async function pingEndpointOnce(endpoint, timeoutMs, signal) {
-	const url = `${endpoint}?_p=${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+	const url = endpoint;
 	const start = performance.now();
 	await fetchWithTimeout(
 		url,

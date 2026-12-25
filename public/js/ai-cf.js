@@ -2,8 +2,8 @@
  * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 8 级调度对比 + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=35f5453461";
-import { fetchWithTimeout, median } from "./utils.js?v=35f5453461";
+import { parseTraceText } from "./split-matrix.js?v=c58f81cc49";
+import { fetchWithTimeout, median } from "./utils.js?v=c58f81cc49";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
@@ -1418,20 +1418,34 @@ export const CF_TIER_TARGETS = [
 ];
 
 export async function runCfTierComparison(edgeProfile, onUpdate) {
+	// 本站边缘数据必须实时取 /api/me：直接打开 #/cloudflare 时 state.edgeProfile 尚未就绪
+	let selfProfile = edgeProfile;
+	if (!selfProfile || selfProfile.failed) {
+		try {
+			const start = performance.now();
+			const res = await fetchWithTimeout("/api/me", { cache: "no-store" }, 4000);
+			if (res.ok) {
+				const me = await res.json();
+				selfProfile = { ...me, rtt: Math.round(performance.now() - start), failed: false };
+			}
+		} catch {
+			// 下方按 failed 渲染
+		}
+	}
 	await Promise.all(
 		CF_TIER_TARGETS.map(async (target) => {
 			if (target.domain === "self") {
 				onUpdate?.(target, {
-					ok: Boolean(edgeProfile && !edgeProfile.failed),
-					ip: edgeProfile?.ip || "-",
-					colo: edgeProfile?.colo || "-",
-					loc: edgeProfile?.country || "",
-					http: edgeProfile?.httpProtocol || "-",
-					tls: edgeProfile?.tlsVersion || "-",
+					ok: Boolean(selfProfile && !selfProfile.failed),
+					ip: selfProfile?.ip || "-",
+					colo: selfProfile?.colo || "-",
+					loc: selfProfile?.country || "",
+					http: selfProfile?.httpProtocol || "-",
+					tls: selfProfile?.tlsVersion || "-",
 					kex: "-",
 					sni: "plaintext",
 					warp: "off",
-					rtt: edgeProfile?.rtt ?? null,
+					rtt: selfProfile?.rtt ?? null,
 				});
 				return;
 			}
