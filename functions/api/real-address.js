@@ -234,16 +234,15 @@ export async function onRequestGet({ request }) {
   const mode = url.searchParams.get("mode") === "address" ? "address" : "ip";
   const input = (url.searchParams.get("target") || "").trim();
   const natParam = (url.searchParams.get("nat") || "").toUpperCase();
-  const nat = /^[A-Z]{2}$/.test(natParam)
-    ? natParam
-    : (input.includes("|") ? (input.split("|").pop() || "").trim().slice(0, 2).toUpperCase() : "US");
+  const explicitNat = /^[A-Z]{2}$/.test(natParam) ? natParam : "";
   const lang = url.searchParams.get("lang") || "zh";
   const fresh = url.searchParams.get("fresh") === "1";
 
   // 每次生成允许不同地点：在 GeoIP 坐标周围做小范围随机偏移做逆地理，
   // 缓存按本次坐标 hash，避免连续点击拿到完全相同的街道。
   const jitterSeed = Math.random().toString(36).slice(2, 10);
-  const cacheKey = fresh ? "" : `${mode}|${input}|${nat}`;
+  const fallbackNat = explicitNat || (input.includes("|") ? (input.split("|").pop() || "").trim().slice(0, 2).toUpperCase() : "US");
+  const cacheKey = fresh ? "" : `${mode}|${input}|${fallbackNat}`;
 
   const cached = cacheKey ? cacheGet(cacheKey) : null;
   if (cached && !fresh) return json(cached);
@@ -292,22 +291,6 @@ export async function onRequestGet({ request }) {
       }
     }
 
-    // 2) 身份资料（randomuser.me nat=US）
-    let user = null;
-    try {
-      user = await fetchRandomUser(nat);
-    } catch (e) {
-      user = {
-        firstName: FALLBACK_NAME.first,
-        lastName: FALLBACK_NAME.last,
-        title: "",
-        phone: "",
-        ssn: "",
-        ssnName: "SSN",
-        nat,
-      };
-    }
-
     // 3) 逆地理编码（原站从坐标反查 road/city/state/postcode/country）
     // 同一 IP 每次点击在坐标附近做小幅随机偏移 + 不同 zoom 级别，让生成的街道/邮编有变化。
     let addressRaw = null;
@@ -343,7 +326,25 @@ export async function onRequestGet({ request }) {
       countryCode: geo?.countryCode || "",
     }, coords);
 
-    // 4) 临时邮箱（原站 mail.tm；域名池为空时降级合成）
+    // 4) 身份资料：优先按解析出的国家码取对应国家资料，确保电话国际区号与所在地一致
+    const geoNat = String(address?.countryCode || geo?.countryCode || "").toUpperCase();
+    const nat = explicitNat || (/^[A-Z]{2}$/.test(geoNat) && DIAL_CODES[geoNat] ? geoNat : fallbackNat);
+    let user = null;
+    try {
+      user = await fetchRandomUser(nat);
+    } catch (e) {
+      user = {
+        firstName: FALLBACK_NAME.first,
+        lastName: FALLBACK_NAME.last,
+        title: "",
+        phone: "",
+        ssn: "",
+        ssnName: "SSN",
+        nat,
+      };
+    }
+
+    // 5) 临时邮箱（mail.tm 域名池为空时降级合成）
     let email;
     try {
       email = await createMailTmEmail(user.firstName, user.lastName);
