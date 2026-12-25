@@ -4,7 +4,7 @@
  * 真实测量当前网络环境（直连或代理）到各大云机房地区的网络延迟与抖动。
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=000b5a6b58";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=f529f678ca";
 
 export const GCP_REGIONS = [
 	// 亚太 (11)

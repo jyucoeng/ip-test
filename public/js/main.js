@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=000b5a6b58";
+} from "./ai-cf.js?v=f529f678ca";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=000b5a6b58";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=000b5a6b58";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=000b5a6b58";
-import { runDnsChecks } from "./dns.js?v=000b5a6b58";
+} from "./card-export.js?v=f529f678ca";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=f529f678ca";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=f529f678ca";
+import { runDnsChecks } from "./dns.js?v=f529f678ca";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=000b5a6b58";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=000b5a6b58";
+} from "./i18n.js?v=f529f678ca";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=f529f678ca";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=000b5a6b58";
-import { renderSiteIcon } from "./site-icons.js?v=000b5a6b58";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=000b5a6b58";
+} from "./probe.js?v=f529f678ca";
+import { renderSiteIcon } from "./site-icons.js?v=f529f678ca";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=f529f678ca";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=000b5a6b58";
+} from "./utils.js?v=f529f678ca";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=000b5a6b58";
-import { runWebRtcCheck } from "./webrtc.js?v=000b5a6b58";
+} from "./blockcheck.js?v=f529f678ca";
+import { runWebRtcCheck } from "./webrtc.js?v=f529f678ca";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=000b5a6b58";
+} from "./whoami.js?v=f529f678ca";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,15 +96,15 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=000b5a6b58";
+} from "./trace.js?v=f529f678ca";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=000b5a6b58";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=000b5a6b58";
+} from "./real-address.js?v=f529f678ca";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=f529f678ca";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -462,7 +462,12 @@ function navigateTo(route, param = "", updateHash = true, query = null) {
 		}
 	}
 
-	// 非当前页自动暂停对应实时轮询，避免后台堆积请求
+	// 非当前页自动暂停对应实时轮询与后台测速，避免后台堆积请求/刷控制台
+	if (safeRoute !== "/gfw") stopBlockcheckBackground();
+	if (safeRoute !== "/cloud" && state.cloudAbort) {
+		state.cloudAbort.abort();
+		state.cloudAbort = null;
+	}
 	if (safeRoute !== "/link" && state.liveProbeActive) {
 		stopContinuousProbe();
 	}
