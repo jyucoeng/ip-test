@@ -10,9 +10,9 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=c811d0d690" />
-    <script src="/vendor/leaflet/leaflet.js?v=c811d0d690"></script>
-    <link rel="stylesheet" href="/css/style.css?v=c811d0d690" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=ac85e24372" />
+    <script src="/vendor/leaflet/leaflet.js?v=ac85e24372"></script>
+    <link rel="stylesheet" href="/css/style.css?v=ac85e24372" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -1591,24 +1591,17 @@ bash traffic_ctrl.sh req</code>
               <input id="ra-input" class="text-input" type="text" placeholder="留空使用当前出口 IP，或输入 IP / 域名" aria-label="目标 IP 或地址" />
               <button type="submit" id="btn-ra-generate" class="action-chip-btn" data-i18n="raGenerate">生成地址</button>
             </form>
-            <form id="ra-location-form" class="ra-location-form" hidden>
-              <div class="ra-combo" data-ra-level="country">
-                <input id="ra-country-search" class="ra-combo-input" type="text" placeholder="请选择国家" aria-label="搜索国家" autocomplete="off" />
-                <span class="ra-combo-arrow" aria-hidden="true">▾</span>
-                <div id="ra-country-list" class="ra-combo-list" hidden></div>
+            <div id="ra-address-picker" class="ra-address-picker" hidden>
+              <button type="button" id="ra-address-trigger" class="ra-address-trigger" aria-expanded="false">
+                <span id="ra-address-trigger-label" data-i18n="raSelectAddress">请选择地址</span>
+              </button>
+              <div id="ra-address-popover" class="ra-address-popover" hidden>
+                <select id="ra-country" class="ra-select" aria-label="国家"><option value="">请选择国家</option></select>
+                <select id="ra-state" class="ra-select" aria-label="州/省" disabled><option value="">选择州</option></select>
+                <select id="ra-city" class="ra-select" aria-label="城市" disabled><option value="">选择城市</option></select>
+                <button type="button" id="btn-ra-location-confirm" class="ra-popover-confirm" disabled data-i18n="raConfirm">确认</button>
               </div>
-              <div class="ra-combo" data-ra-level="state">
-                <input id="ra-state-search" class="ra-combo-input" type="text" placeholder="选择州" aria-label="搜索州/省" autocomplete="off" disabled />
-                <span class="ra-combo-arrow" aria-hidden="true">▾</span>
-                <div id="ra-state-list" class="ra-combo-list" hidden></div>
-              </div>
-              <div class="ra-combo" data-ra-level="city">
-                <input id="ra-city-search" class="ra-combo-input" type="text" placeholder="选择城市" aria-label="搜索城市" autocomplete="off" disabled />
-                <span class="ra-combo-arrow" aria-hidden="true">▾</span>
-                <div id="ra-city-list" class="ra-combo-list" hidden></div>
-              </div>
-              <button type="submit" id="btn-ra-location-confirm" class="action-chip-btn is-primary" disabled data-i18n="raConfirm">确认</button>
-            </form>
+            </div>
           </div>
 
           <div id="ra-result" class="ra-result">
@@ -1848,6 +1841,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=c811d0d690"></script>
+    <script type="module" src="/js/main.js?v=ac85e24372"></script>
 </body>
 </html>
