@@ -135,6 +135,7 @@ export async function fetchJson(url, opts = {}, timeoutMs = 6000) {
     const res = await fetch(url, {
       ...opts,
       signal: controller.signal,
+      redirect: "follow",
       headers: {
         "user-agent": "dingdang-ip-test/1.0",
         accept: "application/json",
