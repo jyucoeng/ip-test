@@ -4,7 +4,7 @@
  * 真实测量当前网络环境（直连或代理）到各大云机房地区的网络延迟与抖动。
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=c58f81cc49";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=000b5a6b58";
 
 export const GCP_REGIONS = [
 	// 亚太 (11)
@@ -115,6 +115,10 @@ export const ALL_CLOUD_REGIONS = [...GCP_REGIONS, ...OCI_REGIONS];
 async function pingEndpointOnce(endpoint, timeoutMs, signal) {
 	const url = endpoint;
 	const start = performance.now();
+	// 纯 TCP/TLS 握手计时：使用 no-cors HEAD，且不读响应内容。
+	// GCP regional rep.googleapis.com 与 OCI objectstorage 对根路径返回 400/404 是
+	// 正常的「无有效对象」响应；握手成功即代表该区域可达，console 里的网络层
+	// 状态码由 Chrome 打印，不影响测速结果。
 	await fetchWithTimeout(
 		url,
 		{
