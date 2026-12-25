@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=60f00dcf35";
+import { inferCountryCode } from "./i18n.js?v=3559aa316b";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=60f00dcf35";
+} from "./utils.js?v=3559aa316b";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -129,7 +129,7 @@ export const IP_SOURCES = [
 		fetch: async ({ signal }) => {
 			const start = performance.now();
 			const res = await fetchWithTimeout(
-				"https://1.0.0.1/cdn-cgi/trace",
+				"https://www.cloudflare-cn.com/cdn-cgi/trace",
 				{ signal, referrerPolicy: "no-referrer", credentials: "omit" },
 				4500,
 			);
@@ -303,7 +303,9 @@ export async function fetchEdgeProfile() {
 		if (profile.isLocalDev) {
 			try {
 				const [traceRes, sbRes] = await Promise.allSettled([
-					fetchWithTimeout("https://1.0.0.1/cdn-cgi/trace", { referrerPolicy: "no-referrer" }, 3500).then((r) =>
+					// 1.0.0.1 在部分网络下 TLS 握手失败并刷 ERR_SSL_VERSION_OR_CIPHER_MISMATCH，
+					// 本地预览优先用已验证可达的 www.cloudflare-cn.com/cdn-cgi/trace。
+					fetchWithTimeout("https://www.cloudflare-cn.com/cdn-cgi/trace", { referrerPolicy: "no-referrer" }, 3500).then((r) =>
 						r.text(),
 					),
 					fetchWithTimeout("https://api-ipv4.ip.sb/geoip", { referrerPolicy: "no-referrer" }, 3500).then((r) =>

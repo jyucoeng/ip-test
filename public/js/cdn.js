@@ -5,7 +5,7 @@
  * - 移除作者私有域名 edge.hydrz.cn 与已失效节点
  */
 
-import { MESSAGES, fetchWithTimeout, runWithRetries } from "./utils.js?v=60f00dcf35";
+import { MESSAGES, fetchWithTimeout, runWithRetries } from "./utils.js?v=3559aa316b";
 
 export const CDN_PROVIDERS = [
 	{
@@ -15,7 +15,7 @@ export const CDN_PROVIDERS = [
 		fetch: async ({ signal }) => {
 			const start = performance.now();
 			const res = await fetchWithTimeout(
-				"https://1.0.0.1/cdn-cgi/trace",
+				"https://www.cloudflare-cn.com/cdn-cgi/trace",
 				{ signal, referrerPolicy: "no-referrer", credentials: "omit" },
 				3500,
 			);
