@@ -508,25 +508,36 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   const continent = a?.continent || b?.continent || "";
   const version = ip.includes(":") ? "IPv6" : "IPv4";
 
-  let ipType = "residential";
-  if (!a) ipType = "unknown";
-  else if (a.hosting) ipType = "hosting";
-  else if (a.mobile) ipType = "mobile";
+  // 主源 ip-api.com 可能限流/超时：用 ProxyCheck / Net.Coffee 的类型补全判定，
+  // 不再因为单个免费 GeoIP 源抖动而凭空扣 30 分。
+  const pcType = String(risk.proxycheck?.type || "").toLowerCase();
+  const ncType = risk.netcoffee?.isDatacenter ? "hosting" : risk.netcoffee?.isResidential ? "residential" : "";
+  let ipType = "unknown";
+  if (a) {
+    if (a.hosting) ipType = "hosting";
+    else if (a.mobile) ipType = "mobile";
+    else ipType = "residential";
+  } else if (pcType.includes("hosting") || pcType.includes("datacenter") || ncType === "hosting") {
+    ipType = "hosting";
+  } else if (pcType.includes("residential") || pcType.includes("isp") || ncType === "residential" || b?.connection?.type === "isp") {
+    ipType = "residential";
+  }
 
   const scoreFactors = [];
   let score = 100;
-  if (!a) {
-    score = 70;
-    scoreFactors.push({ ok: false, textZh: "类型标记缺失（仅备用源）", textEn: "Type flags unavailable (fallback source only)", delta: -30 });
-    scoreFactors.push({ ok: true, textZh: "基础归属地 / ASN 仍可用", textEn: "Basic location / ASN available", delta: 0 });
-  } else if (ipType === "hosting") {
+  if (ipType === "hosting") {
     score -= 28;
     scoreFactors.push({ ok: false, textZh: "机房 / 托管 IP", textEn: "Datacenter / hosting IP", delta: -28 });
   } else if (ipType === "mobile") {
     score -= 8;
     scoreFactors.push({ ok: false, textZh: "移动网络出口", textEn: "Mobile network egress", delta: -8 });
-  } else {
+  } else if (ipType === "residential") {
     scoreFactors.push({ ok: true, textZh: "住宅 / 普通宽带", textEn: "Residential / broadband", delta: 0 });
+  } else {
+    scoreFactors.push({ ok: true, textZh: "IP 类型未知（不扣分）", textEn: "IP type unknown (no deduction)", delta: 0 });
+  }
+  if (!a) {
+    scoreFactors.push({ ok: true, textZh: "主源缺席，已由多源交叉补全", textEn: "Primary source unavailable, cross-checked via other sources", delta: 0 });
   }
   if (a) {
     if (a.proxy) {
