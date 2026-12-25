@@ -106,6 +106,8 @@ export async function onRequestGet({ request }) {
     return json({ ok: false, error: "仅支持 IP 或域名" }, 400);
   }
 
+  // RDAP 失败属于可选的补充信息，不应让浏览器控制台刷 502 / 红字；
+  // 上游不可用时静默返回 ok:false，页面按「无 RDAP 数据」展示即可。
   let lastErr = "";
   for (const endpoint of endpoints) {
     try {
@@ -121,5 +123,5 @@ export async function onRequestGet({ request }) {
       lastErr = String((e && e.message) || e);
     }
   }
-  return json({ ok: false, error: lastErr || "RDAP 查询失败" }, 502);
+  return json({ ok: false, error: lastErr || "RDAP 查询失败" }, 200);
 }
