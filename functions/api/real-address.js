@@ -146,7 +146,7 @@ function synthEmail(firstName, lastName, domain = "example.com") {
   };
 }
 
-function buildAddress(raw, fallback, coords, seed = "") {
+function buildAddress(raw, fallback, coords) {
   const a = raw || {};
   const s = (v) => (v == null ? "" : String(v));
   // Nominatim 在部分国家（如日本）只返回 neighbourhood/quarter，没有 road；
@@ -165,25 +165,14 @@ function buildAddress(raw, fallback, coords, seed = "") {
     s(a.town) ||
     s(a.city_district) ||
     s(a.county);
-  const realHouse = s(a.house_number);
-  let houseNumber = realHouse;
-  let houseSynthetic = false;
-  if (!houseNumber && road) {
-    // OSM 门牌覆盖有限：无真实 house_number 时按坐标与本次种子合成一个稳定门牌号
-    const basis = `${coords?.lat ?? 0}|${coords?.lon ?? 0}|${seed}`;
-    let h = 2166136261;
-    for (let i = 0; i < basis.length; i += 1) h = Math.imul(h ^ basis.charCodeAt(i), 16777619);
-    const num = 1 + ((h >>> 0) % 198);
-    houseNumber = String(num);
-    houseSynthetic = true;
-  }
+  // 只使用 Nominatim 真实返回的 house_number；没有就不编造门牌号
+  const houseNumber = s(a.house_number);
   const streetLine = houseNumber ? `${houseNumber} ${road}` : road;
   const city = s(a.city || a.town || a.village || a.municipality || a.county || fallback.city);
   const state = s(a.state || a.province || a.region || fallback.region);
   return {
     road: streetLine,
     houseNumber,
-    houseSynthetic,
     city,
     state,
     postcode: s(a.postcode || fallback.postalCode),
@@ -339,7 +328,7 @@ export async function onRequestGet({ request }) {
       postcode: geo?.postalCode || "",
       country: geo?.country || "",
       countryCode: geo?.countryCode || "",
-    }, coords, jitterSeed);
+    }, coords);
 
     // 4) 身份资料：优先按解析出的国家码取对应国家资料，确保电话国际区号与所在地一致
     const geoNat = String(address?.countryCode || geo?.countryCode || "").toUpperCase();
@@ -381,8 +370,6 @@ export async function onRequestGet({ request }) {
       result.warning = !coords
         ? "GeoIP 与 ipapi.co 均未提供坐标，地址未生成"
         : "Nominatim 逆地理暂不可用，仅回退 GeoIP 城市信息";
-    } else if (address.houseSynthetic) {
-      result.warning = "门牌号由坐标与随机种子合成（Nominatim 未返回真实 house_number）";
     }
     if (cacheKey) cacheSet(cacheKey, result);
     return json(result);
