@@ -5,7 +5,7 @@
  * - 支持最多 8 个自定义域名（localStorage 持久化）与每站最多 10 点历史波动点阵
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=96374bfa2e";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=60f78a0c53";
 
 const CUSTOM_SITES_KEY = "ip-test-custom-sites";
 const MAX_CUSTOM_SITES = 8;
@@ -228,13 +228,10 @@ export async function probeSingleSite(item, existingHistory = []) {
 	try {
 		first = await singlePing(item, 2800);
 	} catch {
-		await sleep(100);
-		try {
-			first = await singlePing(item, 2200);
-		} catch {
-			const nextHist = [...existingHistory, null].slice(-MAX_HISTORY_POINTS);
-			return { ok: false, latency: null, jitter: null, history: nextHist };
-		}
+		// 首次失败即判定该站点不可达/不支持 HEAD，不重试也不做 4 轮采样，
+		// 避免控制台刷满 404 / ERR_ABORTED。
+		const nextHist = [...existingHistory, null].slice(-MAX_HISTORY_POINTS);
+		return { ok: false, latency: null, jitter: null, history: nextHist };
 	}
 
 	const valid = [first];

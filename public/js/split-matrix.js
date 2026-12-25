@@ -5,8 +5,8 @@
  * 并去重汇总后通过同源 /api/geoip-batch 一次补全归属地与 ASN。
  */
 
-import { getLang, inferCountryCode } from "./i18n.js?v=96374bfa2e";
-import { fetchWithTimeout } from "./utils.js?v=96374bfa2e";
+import { getLang, inferCountryCode } from "./i18n.js?v=60f78a0c53";
+import { fetchWithTimeout } from "./utils.js?v=60f78a0c53";
 
 export const SPLIT_GROUPS = [
 	{ id: "all", labelZh: "全部站点", labelEn: "All" },
@@ -87,6 +87,17 @@ async function probeSingleTraceSite(site, signal) {
 		}
 		const start = performance.now();
 		try {
+			// no-cors 仅用于判定是否可达；成功时响应体不透明，故仍用 cors 读取 trace 内容。
+			// 先用 no-cors 探测可避免不支持 /cdn-cgi/trace 的站点在控制台刷 404。
+			const ping = await fetchWithTimeout(
+				`https://${host}/cdn-cgi/trace`,
+				{ method: "HEAD", mode: "no-cors", signal, referrerPolicy: "no-referrer", credentials: "omit" },
+				3200,
+			);
+			if (!ping.ok && ping.type !== "opaque") {
+				lastStatus = ping.status;
+				continue;
+			}
 			const res = await fetchWithTimeout(
 				`https://${host}/cdn-cgi/trace`,
 				{ signal, referrerPolicy: "no-referrer", credentials: "omit" },
