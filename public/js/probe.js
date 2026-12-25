@@ -5,7 +5,7 @@
  * - 支持最多 8 个自定义域名（localStorage 持久化）与每站最多 10 点历史波动点阵
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=60f78a0c53";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=0b07615d78";
 
 const CUSTOM_SITES_KEY = "ip-test-custom-sites";
 const MAX_CUSTOM_SITES = 8;
@@ -13,7 +13,7 @@ const MAX_HISTORY_POINTS = 10;
 const DOMAIN_RE = /^(?!-)[a-zA-Z0-9-]{1,63}(?<!-)(\.[a-zA-Z0-9-]{1,63})+$/;
 
 export const HOME_QUICK_SITES = [
-	{ id: "hq-bytedance", icon: "bytedance", name: "字节", nameEn: "ByteDance", domain: "lf3-static.bytednsdoc.com", path: "/obj/eden-cn/favicon.ico", region: "CN" },
+	{ id: "hq-bytedance", icon: "bytedance", name: "字节", nameEn: "ByteDance", domain: "www.bytedance.com", path: "/favicon.ico", region: "CN" },
 	{ id: "hq-taobao", icon: "taobao", name: "淘宝", nameEn: "Taobao", domain: "www.taobao.com", path: "/favicon.ico", region: "CN" },
 	{ id: "hq-wechat", icon: "wechat", name: "微信", nameEn: "WeChat", domain: "res.wx.qq.com", path: "/a/wx_fed/assets/res/NTI4MWU5.ico", region: "CN" },
 	{ id: "hq-github", icon: "github", name: "GitHub", nameEn: "GitHub", domain: "github.com", path: "/favicon.ico", region: "Global" },
@@ -27,7 +27,7 @@ export const BUILTIN_PROBE_GROUPS = [
 		titleKey: "groupCn",
 		title: "中国大陆",
 		items: [
-			{ id: "cn-bytedance", icon: "bytedance", name: "字节跳动", nameEn: "ByteDance", domain: "lf3-static.bytednsdoc.com", path: "/obj/eden-cn/favicon.ico" },
+			{ id: "cn-bytedance", icon: "bytedance", name: "字节跳动", nameEn: "ByteDance", domain: "www.bytedance.com", path: "/favicon.ico" },
 			{ id: "cn-taobao", icon: "taobao", name: "淘宝", nameEn: "Taobao", domain: "www.taobao.com", path: "/favicon.ico" },
 			{ id: "cn-wechat", icon: "wechat", name: "微信", nameEn: "WeChat", domain: "res.wx.qq.com", path: "/a/wx_fed/assets/res/NTI4MWU5.ico" },
 			{ id: "cn-deepseek", icon: "deepseek", name: "DeepSeek", nameEn: "DeepSeek", domain: "www.deepseek.com", path: "/favicon.ico" },
@@ -50,7 +50,7 @@ export const BUILTIN_PROBE_GROUPS = [
 			{ id: "jp-sony", icon: "sony", name: "Sony JP", nameEn: "Sony JP", domain: "www.sony.jp", path: "/favicon.ico" },
 			{ id: "jp-nintendo", icon: "nintendo", name: "Nintendo JP", nameEn: "Nintendo JP", domain: "www.nintendo.co.jp", path: "/favicon.ico" },
 			{ id: "jp-line", icon: "line", name: "LINE", nameEn: "LINE", domain: "line.me", path: "/favicon.ico" },
-			{ id: "jp-softbank", icon: "softbank", name: "SoftBank", nameEn: "SoftBank", domain: "www.softbank.jp", path: "/favicon.ico" },
+			{ id: "jp-softbank", icon: "softbank", name: "SoftBank", nameEn: "SoftBank", domain: "www.softbank.jp", path: "/" },
 			{ id: "jp-pixiv", icon: "pixiv", name: "Pixiv", nameEn: "Pixiv", domain: "www.pixiv.net", path: "/favicon.ico" },
 			{ id: "jp-rakuten", icon: "rakuten", name: "Rakuten", nameEn: "Rakuten", domain: "www.rakuten.co.jp", path: "/favicon.ico" },
 			{ id: "jp-crunchyroll", icon: "crunchyroll", name: "Crunchyroll", nameEn: "Crunchyroll", domain: "crunchyroll.com", path: "/cdn-cgi/trace" },
